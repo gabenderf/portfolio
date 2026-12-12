@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "check": "npm run typecheck && npm run build",
-    "build:hope-demo": "node scripts/build-hope-demo.mjs"
+    "build:hope-demo": "node scripts/build-hope-demo.mjs",
+    "amigo-secreto": "node scripts/sortear-amigo-secreto.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

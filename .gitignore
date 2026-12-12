@@ -15,3 +15,6 @@ design-system1/*
 
 # Configuração local do Claude Code
 .claude/
+
+# Amigo secreto: lista de participantes e links do sorteio ficam só nesta máquina
+sorteio/

@@ -21,5 +21,10 @@ function hopeDemoFallback(): Plugin {
 
 export default defineConfig({
   base: "/",
+  // Duas páginas: o portfólio e o amigo secreto (/amigo-secreto/), cada uma com o seu bundle.
+  input: {
+    main: "index.html",
+    "amigo-secreto": "amigo-secreto/index.html",
+  },
   plugins: [hopeDemoFallback(), react()],
 });
