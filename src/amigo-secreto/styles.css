@@ -336,7 +336,7 @@ body::before {
   height: 1.75rem;
   flex: none;
 }
-/* Shantell, não Chewy: na Chewy a vírgula de "R$ 20,00" parece ponto em tela comum. */
+/* Shantell, não Chewy: na Chewy a vírgula de "R$ 30,00" parece ponto em tela comum. */
 .as-tag__value {
   font-weight: 700;
   font-size: 1.12rem;

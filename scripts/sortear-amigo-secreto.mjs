@@ -13,6 +13,8 @@
  *   npm run amigo-secreto                  sorteia (se ainda não houver sorteio) e confere
  *   npm run amigo-secreto -- --refazer     descarta os links anteriores e sorteia de novo
  *   npm run amigo-secreto:conferir         confere os links sem mostrar quem tirou quem
+ *   npm run amigo-secreto:mensagens        refaz só o texto das mensagens (valor, data...) com os
+ *                                          mesmos links: o sorteio não muda
  *
  * Todo mundo entra numa roda só (A tira B, B tira C, ..., o último tira A): na troca de
  * presentes dá para seguir a sequência sem a roda fechar antes de passar por todos.
@@ -86,6 +88,86 @@ function codigoDoSorteio(urls) {
   return `${h.slice(0, 4)}-${h.slice(4)}`;
 }
 
+const URL_NA_MENSAGEM = /https?:\/\/\S+/;
+
+function cabecalhoDe(quando, nomes, evitar) {
+  return `${EVENTO.nome} · ${EVENTO.edicao}\nSorteio de ${quando}, ${nomes.length} participantes${evitar.length ? `, ${evitar.length} par(es) que não se tiram` : ""}.`;
+}
+
+/** As mensagens de links.txt, uma por pessoa, cada uma depois de uma linha "━━━ Nome". */
+function lerMensagens() {
+  const texto = readFileSync(arquivoTexto, "utf8");
+  const quando = texto.match(/Sorteio de (.+?), \d+ participantes/)?.[1] ?? "data desconhecida";
+  const blocos = [];
+  for (const linha of texto.split(/\r?\n/)) {
+    const cabeca = linha.match(/^━+ (.+)$/);
+    if (cabeca) blocos.push({ nome: cabeca[1].trim(), linhas: [] });
+    else blocos.at(-1)?.linhas.push(linha);
+  }
+  const mensagens = new Map();
+  const repetidos = [];
+  for (const b of blocos) {
+    if (mensagens.has(b.nome)) repetidos.push(b.nome);
+    else mensagens.set(b.nome, b.linhas.join("\n").trim());
+  }
+  return { quando, mensagens, repetidos };
+}
+
+/** Grava sorteio/links.txt e sorteio/links.html com as mensagens prontas para mandar. */
+function escreverArquivos(links, cabecalho, quando) {
+  writeFileSync(
+    arquivoTexto,
+    [
+      cabecalho,
+      "Cada link mostra o resultado de uma pessoa só. Mande cada um só para o dono, e não abra o dos outros.",
+      "",
+      ...links.map((l) => `━━━━━━━━━━ ${l.nome}\n\n${l.mensagem}\n`),
+    ].join("\n"),
+  );
+
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  writeFileSync(
+    arquivoHtml,
+    `<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Links do ${esc(EVENTO.nome.toLowerCase())}</title>
+<style>
+body{margin:0;font:16px/1.45 system-ui,sans-serif;background:#1f5c45;color:#fff4da}
+main{max-width:40rem;margin:0 auto;padding:2rem 1rem 3rem}
+h1{margin:0 0 .25rem;font-size:1.6rem}p{margin:.25rem 0 1.25rem;opacity:.85}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
+li{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:#fff4da;color:#1b1712;border:2px solid #1b1712;border-radius:14px;padding:.7rem .8rem}
+li strong{flex:1 1 8rem;font-size:1.1rem}
+button,a{font:inherit;font-weight:600;border:2px solid #1b1712;border-radius:10px;padding:.35rem .8rem;cursor:pointer;text-decoration:none;color:#1b1712;background:#fff}
+a{background:#25d366}li.feito{opacity:.55}li.feito strong::after{content:" ✓ enviado"}
+</style></head><body><main>
+<h1>${esc(EVENTO.nome)} · ${esc(EVENTO.edicao)}</h1>
+<p>${esc(`Sorteio de ${quando}.`)} Mande cada link só para o dono. Não abra o dos outros. 😉</p>
+<ol>
+${links
+  .map(
+    (l) =>
+      `<li><strong>${esc(l.nome)}</strong><button type="button" data-msg="${esc(l.mensagem)}">Copiar mensagem</button><a href="https://wa.me/?text=${encodeURIComponent(l.mensagem)}" target="_blank" rel="noopener">WhatsApp</a></li>`,
+  )
+  .join("\n")}
+</ol></main>
+<script>
+document.querySelectorAll("li").forEach((li) => {
+  const marcar = () => li.classList.add("feito");
+  li.querySelector("a").addEventListener("click", marcar);
+  const botao = li.querySelector("button");
+  botao.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(botao.dataset.msg);
+    botao.textContent = "Copiado!";
+    marcar();
+    setTimeout(() => (botao.textContent = "Copiar mensagem"), 1600);
+  });
+});
+</script></body></html>
+`,
+  );
+}
+
 function lerRegistro() {
   if (!existsSync(arquivoRegistro)) return { aviso: AVISO_REGISTRO, sorteios: [] };
   return JSON.parse(readFileSync(arquivoRegistro, "utf8"));
@@ -150,59 +232,8 @@ function sortear() {
   });
 
   const quando = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-  const cabecalho = `${EVENTO.nome} · ${EVENTO.edicao}\nSorteio de ${quando}, ${nomes.length} participantes${evitar.length ? `, ${evitar.length} par(es) que não se tiram` : ""}.`;
-
-  writeFileSync(
-    arquivoTexto,
-    [
-      cabecalho,
-      "Cada link mostra o resultado de uma pessoa só. Mande cada um só para o dono, e não abra o dos outros.",
-      "",
-      ...links.map((l) => `━━━━━━━━━━ ${l.nome}\n\n${l.mensagem}\n`),
-    ].join("\n"),
-  );
-
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  writeFileSync(
-    arquivoHtml,
-    `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Links do ${esc(EVENTO.nome.toLowerCase())}</title>
-<style>
-body{margin:0;font:16px/1.45 system-ui,sans-serif;background:#1f5c45;color:#fff4da}
-main{max-width:40rem;margin:0 auto;padding:2rem 1rem 3rem}
-h1{margin:0 0 .25rem;font-size:1.6rem}p{margin:.25rem 0 1.25rem;opacity:.85}
-ol{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
-li{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:#fff4da;color:#1b1712;border:2px solid #1b1712;border-radius:14px;padding:.7rem .8rem}
-li strong{flex:1 1 8rem;font-size:1.1rem}
-button,a{font:inherit;font-weight:600;border:2px solid #1b1712;border-radius:10px;padding:.35rem .8rem;cursor:pointer;text-decoration:none;color:#1b1712;background:#fff}
-a{background:#25d366}li.feito{opacity:.55}li.feito strong::after{content:" ✓ enviado"}
-</style></head><body><main>
-<h1>${esc(EVENTO.nome)} · ${esc(EVENTO.edicao)}</h1>
-<p>${esc(`Sorteio de ${quando}.`)} Mande cada link só para o dono. Não abra o dos outros. 😉</p>
-<ol>
-${links
-  .map(
-    (l) =>
-      `<li><strong>${esc(l.nome)}</strong><button type="button" data-msg="${esc(l.mensagem)}">Copiar mensagem</button><a href="https://wa.me/?text=${encodeURIComponent(l.mensagem)}" target="_blank" rel="noopener">WhatsApp</a></li>`,
-  )
-  .join("\n")}
-</ol></main>
-<script>
-document.querySelectorAll("li").forEach((li) => {
-  const marcar = () => li.classList.add("feito");
-  li.querySelector("a").addEventListener("click", marcar);
-  const botao = li.querySelector("button");
-  botao.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(botao.dataset.msg);
-    botao.textContent = "Copiado!";
-    marcar();
-    setTimeout(() => (botao.textContent = "Copiar mensagem"), 1600);
-  });
-});
-</script></body></html>
-`,
-  );
+  const cabecalho = cabecalhoDe(quando, nomes, evitar);
+  escreverArquivos(links, cabecalho, quando);
 
   registrar({
     codigo: codigoDoSorteio(links.map((l) => l.url)),
@@ -238,21 +269,7 @@ function conferir() {
 
   console.log(`\nConferência do ${EVENTO.nome.toLowerCase()} · ${EVENTO.edicao} (nada aqui mostra quem tirou quem)\n`);
 
-  // Uma mensagem por pessoa em links.txt, cada uma depois de uma linha "━━━ Nome".
-  const texto = readFileSync(arquivoTexto, "utf8");
-  const quando = texto.match(/Sorteio de (.+?), \d+ participantes/)?.[1] ?? "data desconhecida";
-  const blocos = [];
-  for (const linha of texto.split(/\r?\n/)) {
-    const cabeca = linha.match(/^━+ (.+)$/);
-    if (cabeca) blocos.push({ nome: cabeca[1].trim(), linhas: [] });
-    else blocos.at(-1)?.linhas.push(linha);
-  }
-  const mensagens = new Map();
-  const repetidos = [];
-  for (const b of blocos) {
-    if (mensagens.has(b.nome)) repetidos.push(b.nome);
-    else mensagens.set(b.nome, b.linhas.join("\n").trim());
-  }
+  const { quando, mensagens, repetidos } = lerMensagens();
   const semLink = nomes.filter((n) => !mensagens.has(n));
   const foraDaLista = [...mensagens.keys()].filter((n) => !nomes.includes(n));
   regra(
@@ -274,7 +291,7 @@ function conferir() {
   const outroEndereco = [];
   const naoBatem = [];
   for (const [nome, mensagem] of mensagens) {
-    const url = mensagem.match(/https?:\/\/\S+/)?.[0] ?? "";
+    const url = mensagem.match(URL_NA_MENSAGEM)?.[0] ?? "";
     urls.set(nome, url);
     const corte = url.indexOf("#");
     if (corte < 0 || url.slice(0, corte) !== PAGINA_URL) outroEndereco.push(nome);
@@ -332,7 +349,7 @@ function conferir() {
   regra(
     !semCombinado.length,
     `Todas as mensagens trazem o combinado: ${COMBINADO.map((c) => `${c.rotulo} ${c.valor}`).join(" · ")}`,
-    `mensagem sem o combinado atual (${COMBINADO.map((c) => `${c.rotulo} ${c.valor}`).join(" · ")}): ${lista(semCombinado)}`,
+    `mensagem sem o combinado atual (${COMBINADO.map((c) => `${c.rotulo} ${c.valor}`).join(" · ")}): ${lista(semCombinado)}. Atualize com "npm run amigo-secreto:mensagens"`,
   );
 
   if (!existsSync(arquivoHtml)) regra(false, "", `${rel(arquivoHtml)} não existe`);
@@ -381,5 +398,40 @@ function conferir() {
   }
 }
 
+/* ---------- só as mensagens ---------- */
+
+/**
+ * Reescreve links.txt e links.html com o texto atual das mensagens (combinado, saudação) e os
+ * MESMOS links: o sorteio não muda, e quem já recebeu o link continua com o resultado certo.
+ */
+function refazerMensagens() {
+  if (!existsSync(arquivoNomes)) sair(`Não achei ${rel(arquivoNomes)}.`);
+  if (!existsSync(arquivoTexto)) sair(`Ainda não há sorteio: ${rel(arquivoTexto)} não existe.`);
+  const { nomes, evitar } = lerLista();
+  const { quando, mensagens, repetidos } = lerMensagens();
+  const semLink = nomes.filter((n) => !URL_NA_MENSAGEM.test(mensagens.get(n) ?? ""));
+  const foraDaLista = [...mensagens.keys()].filter((n) => !nomes.includes(n));
+  if (semLink.length || foraDaLista.length || repetidos.length) {
+    sair(
+      `A lista e ${rel(arquivoTexto)} não batem, então não mexi em nada.` +
+        (semLink.length ? `
+Sem link: ${semLink.join(", ")}.` : "") +
+        (foraDaLista.length ? `
+Link para quem não está na lista: ${foraDaLista.join(", ")}.` : "") +
+        (repetidos.length ? `
+Mais de um link para: ${repetidos.join(", ")}.` : ""),
+    );
+  }
+  const links = nomes.map((nome) => {
+    const url = mensagens.get(nome).match(URL_NA_MENSAGEM)[0];
+    return { nome, url, mensagem: mensagemPara(nome, url) };
+  });
+  escreverArquivos(links, cabecalhoDe(quando, nomes, evitar), quando);
+  console.log(`
+Mensagens reescritas em ${rel(arquivoTexto)} e ${rel(arquivoHtml)}, com os mesmos links: o sorteio não mudou.`);
+  conferir();
+}
+
 if (process.argv.includes("--conferir")) conferir();
+else if (process.argv.includes("--mensagens")) refazerMensagens();
 else sortear();

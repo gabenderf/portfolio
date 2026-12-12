@@ -16,7 +16,7 @@ export const EVENTO = {
  * mensagem de cada link.
  */
 export const COMBINADO = [
-  { icone: "presente", emoji: "🎁", rotulo: "Presente de até", valor: "R$ 20,00" },
+  { icone: "presente", emoji: "🎁", rotulo: "Presente de até", valor: "R$ 30,00" },
   { icone: "calendario", emoji: "📅", rotulo: "Revelação dia", valor: "24/12" },
 ] as const;
 

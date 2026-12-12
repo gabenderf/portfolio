@@ -11,7 +11,8 @@
     "check": "npm run typecheck && npm run build",
     "build:hope-demo": "node scripts/build-hope-demo.mjs",
     "amigo-secreto": "node scripts/sortear-amigo-secreto.mjs",
-    "amigo-secreto:conferir": "node scripts/sortear-amigo-secreto.mjs --conferir"
+    "amigo-secreto:conferir": "node scripts/sortear-amigo-secreto.mjs --conferir",
+    "amigo-secreto:mensagens": "node scripts/sortear-amigo-secreto.mjs --mensagens"
   },
   "dependencies": {
     "react": "^19.3.1",
