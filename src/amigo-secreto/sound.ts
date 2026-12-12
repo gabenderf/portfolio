@@ -5,14 +5,30 @@
 
 let audio: AudioContext | null = null;
 
+/**
+ * No iPhone, som gerado pela página fica mudo quando o aparelho está no silencioso (vídeo não).
+ * Pedir a sessão de áudio de mídia (Safari do iOS 17 em diante) faz o barulhinho tocar como num
+ * vídeo: no silencioso também, pausando a música de outro app se houver alguma tocando.
+ */
+function tocarComoMidia() {
+  try {
+    const sessao = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (sessao && sessao.type !== "playback") sessao.type = "playback";
+  } catch {
+    /* navegador sem sessão de áudio configurável */
+  }
+}
+
 function context(): AudioContext | null {
   try {
-    if (!audio) {
+    if (!audio || audio.state === "closed") {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctor) return null;
+      tocarComoMidia();
       audio = new Ctor();
     }
-    if (audio.state === "suspended") void audio.resume();
+    // "suspended", ou "interrupted" no Safari (ligação, Siri, tela bloqueada): volta a tocar no toque.
+    if (audio.state !== "running") void audio.resume().catch(() => undefined);
     return audio;
   } catch {
     return null;
