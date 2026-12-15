@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ScreenProps } from "../types";
+import "./styles.css";
 
 /* Antes e agora: cada ponto é 1% das bipagens de um dia, na hora em que o pedido foi pago.
    As proporções vêm da medição de 30/11 a 04/12/2026 (72,8% com par na fila raspada, 98,2% na
@@ -83,11 +84,25 @@ function visto(p: Ponto, modo: Modo) {
 
 export function AntesScreen({ reduceMotion }: ScreenProps) {
   const [modo, setModo] = useState<Modo>("antes");
+  const [visivel, setVisivel] = useState(false);
+  const raiz = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = raiz.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisivel(true);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setVisivel(e.isIntersecting), { threshold: 0.1 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const m = MODOS[modo];
   const vistos = PONTOS.filter((p) => visto(p, modo)).length;
 
   return (
-    <div className={reduceMotion ? "gw gw--cmp gw--parado" : "gw gw--cmp"}>
+    <div ref={raiz} className={reduceMotion || !visivel ? "gw gw--cmp gw--parado" : "gw gw--cmp"}>
       <div className="gw__seg" role="radiogroup" aria-label="Fonte da fila">
         {(Object.keys(MODOS) as Modo[]).map((k) => (
           <button key={k} type="button" role="radio" aria-checked={modo === k} className={modo === k ? "is-on" : undefined} onClick={() => setModo(k)}>

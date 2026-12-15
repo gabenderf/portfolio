@@ -254,7 +254,7 @@ export function buildMesh(seed: number): PaperMesh {
 }
 
 /** Posições em unidades de papel, sem o giro/zoom/centro do enquadramento. */
-function computeRaw(mesh: PaperMesh, p: number, out: Frame) {
+function computeRaw(mesh: PaperMesh, p: number, out: Frame, distBuf?: Float32Array, sortBuf?: Float32Array) {
   const { count, flat, noise, folds } = mesh;
   const { x, y, z, layer } = out;
   const { k, t } = stageAt(p);
@@ -303,9 +303,16 @@ function computeRaw(mesh: PaperMesh, p: number, out: Frame) {
     }
     cx /= count;
     cy /= count;
-    const dist = new Float32Array(count);
-    for (let i = 0; i < count; i++) dist[i] = Math.hypot(x[i] - cx, y[i] - cy);
-    const sorted = Float32Array.from(dist).sort();
+    const dist = distBuf ?? new Float32Array(count);
+    const sorted = sortBuf ?? new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const dx = x[i] - cx;
+      const dy = y[i] - cy;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      dist[i] = d;
+      sorted[i] = d;
+    }
+    sorted.sort();
     const R = sorted[Math.floor(count * 0.62)];
     for (let i = 0; i < count; i++) {
       const r = dist[i];
@@ -334,7 +341,7 @@ function triangleNormals(mesh: PaperMesh, x: ArrayLike<number>, y: ArrayLike<num
     let nx = uy * vz - uz * vy;
     let ny = uz * vx - ux * vz;
     let nz = ux * vy - uy * vx;
-    const len = Math.hypot(nx, ny, nz) || 1;
+    const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     nx /= len;
     ny /= len;
     nz /= len;
@@ -449,6 +456,8 @@ export class PaperRenderer {
   private crease: Float32Array;
   private rest: Float32Array;
   private rank: Uint16Array;
+  private distBuf: Float32Array;
+  private sortBuf: Float32Array;
   private triCount: number;
   private matrix = new DOMMatrix();
   private pattern: { ctx: CanvasRenderingContext2D; texture: HTMLCanvasElement; value: CanvasPattern | null } | null = null;
@@ -466,6 +475,8 @@ export class PaperRenderer {
     this.rank = new Uint16Array(this.triCount);
     this.crease = new Float32Array(mesh.residual.length);
     this.rest = new Float32Array(mesh.residual.length);
+    this.distBuf = new Float32Array(n);
+    this.sortBuf = new Float32Array(n);
   }
 
   /**
@@ -475,7 +486,7 @@ export class PaperRenderer {
   draw(ctx: CanvasRenderingContext2D, texture: HTMLCanvasElement, texUnit: number, p: number, view: PaperView) {
     const { mesh, frame, sx, sy, normals, area, keys, order, crease, rest, rank, triCount, matrix } = this;
     const { count, tris, flat } = mesh;
-    computeRaw(mesh, p, frame);
+    computeRaw(mesh, p, frame, this.distBuf, this.sortBuf);
 
     const { k, t } = stageAt(p);
     const e = easeOut(t);
@@ -567,17 +578,23 @@ export class PaperRenderer {
       const y1 = sy[ib];
       const x2 = sx[ic];
       const y2 = sy[ic];
-      // triângulo um tiquinho inflado, para não abrir frestas entre vizinhos
+      // triângulo um tiquinho inflado, para não abrir frestas entre vizinhos (sem alocar Path2D por triângulo)
       const gx = (x0 + x1 + x2) / 3;
       const gy = (y0 + y1 + y2) / 3;
-      const l0 = Math.hypot(x0 - gx, y0 - gy) || 1;
-      const l1 = Math.hypot(x1 - gx, y1 - gy) || 1;
-      const l2 = Math.hypot(x2 - gx, y2 - gy) || 1;
-      const path = new Path2D();
-      path.moveTo(x0 + ((x0 - gx) / l0) * pad, y0 + ((y0 - gy) / l0) * pad);
-      path.lineTo(x1 + ((x1 - gx) / l1) * pad, y1 + ((y1 - gy) / l1) * pad);
-      path.lineTo(x2 + ((x2 - gx) / l2) * pad, y2 + ((y2 - gy) / l2) * pad);
-      path.closePath();
+      const dx0 = x0 - gx;
+      const dy0 = y0 - gy;
+      const dx1g = x1 - gx;
+      const dy1g = y1 - gy;
+      const dx2g = x2 - gx;
+      const dy2g = y2 - gy;
+      const l0 = Math.sqrt(dx0 * dx0 + dy0 * dy0) || 1;
+      const l1 = Math.sqrt(dx1g * dx1g + dy1g * dy1g) || 1;
+      const l2 = Math.sqrt(dx2g * dx2g + dy2g * dy2g) || 1;
+      ctx.beginPath();
+      ctx.moveTo(x0 + (dx0 / l0) * pad, y0 + (dy0 / l0) * pad);
+      ctx.lineTo(x1 + (dx1g / l1) * pad, y1 + (dy1g / l1) * pad);
+      ctx.lineTo(x2 + (dx2g / l2) * pad, y2 + (dy2g / l2) * pad);
+      ctx.closePath();
 
       const ar = area[t3];
       if (pattern && Math.abs(ar) > 0.5) {
@@ -604,7 +621,7 @@ export class PaperRenderer {
       } else {
         ctx.fillStyle = PAPER;
       }
-      ctx.fill(path);
+      ctx.fill();
 
       let nx = normals[t3 * 3];
       let ny = normals[t3 * 3 + 1];
@@ -612,9 +629,9 @@ export class PaperRenderer {
       if (ar < 0) {
         // verso: a tinta aparece só um pouco, espelhada, através do papel
         ctx.fillStyle = "rgba(255, 253, 245, 0.86)";
-        ctx.fill(path);
+        ctx.fill();
         ctx.fillStyle = step(SHADE_STEPS, 0.08);
-        ctx.fill(path);
+        ctx.fill();
       }
       if (nz < 0) {
         nx = -nx;
@@ -624,10 +641,10 @@ export class PaperRenderer {
       const shade = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] - LIGHT[2];
       if (shade < -0.012) {
         ctx.fillStyle = step(SHADE_STEPS, Math.min(0.34, -shade * 0.95));
-        ctx.fill(path);
+        ctx.fill();
       } else if (shade > 0.012) {
         ctx.fillStyle = step(LIGHT_STEPS, Math.min(0.42, shade * 1.3));
-        ctx.fill(path);
+        ctx.fill();
       }
 
       for (let s3 = 0; s3 < 3; s3++) {

@@ -5,9 +5,18 @@ import type { Project } from "../types";
 import { HOPE_DEMO_BASE, LiveDemo } from "../../work/LiveDemo";
 
 const live = (path: string, title: string) =>
-  function LiveScreen() {
-    return <LiveDemo path={path} title={title} />;
+  function LiveScreen({ inVisor }: { inVisor: boolean }) {
+    return <LiveDemo path={path} title={title} inVisor={inVisor} />;
   };
+
+const hopeScreen = (id: string, label: string, url: string, hint: string, path: string, title: string) => ({
+  id,
+  label,
+  url,
+  hint,
+  Component: live(path, title),
+  hopeDemo: { path, title },
+});
 
 const project: Project = {
   id: "hope-saas",
@@ -120,12 +129,12 @@ const project: Project = {
   repo: "https://github.com/gabenderf/hope-saas-demo",
   demoUrl: `${HOPE_DEMO_BASE}expedicao`,
   screens: [
-    { id: "visao-geral", label: "Visão Geral", url: "hope / expedição", hint: "Sistema real · navegue à vontade", Component: live("expedicao", "Hope SaaS: Visão Geral") },
-    { id: "devolucoes", label: "Devoluções", url: "hope / expedição / devoluções", hint: "Sistema real · modo demo", Component: live("expedicao/devolucoes", "Hope SaaS: Devoluções") },
-    { id: "desempenho", label: "Desempenho", url: "hope / expedição / desempenho", hint: "Sistema real · modo demo", Component: live("expedicao/desempenho", "Hope SaaS: Desempenho") },
-    { id: "conciliacao", label: "Conciliação", url: "hope / conciliação / semana", hint: "Sistema real · modo demo", Component: live("conciliacao/semana", "Hope SaaS: Conciliação, Semana") },
-    { id: "taxas", label: "Taxas", url: "hope / conciliação / taxas", hint: "Sistema real · modo demo", Component: live("conciliacao/taxas", "Hope SaaS: Conciliação, Taxas") },
-    { id: "modo-tv", label: "Modo TV", url: "hope / tv", hint: "A tela da TV do galpão", Component: live("tv", "Hope SaaS: Modo TV") },
+    hopeScreen("visao-geral", "Visão Geral", "hope / expedição", "Sistema real · navegue à vontade", "expedicao", "Hope SaaS: Visão Geral"),
+    hopeScreen("devolucoes", "Devoluções", "hope / expedição / devoluções", "Sistema real · modo demo", "expedicao/devolucoes", "Hope SaaS: Devoluções"),
+    hopeScreen("desempenho", "Desempenho", "hope / expedição / desempenho", "Sistema real · modo demo", "expedicao/desempenho", "Hope SaaS: Desempenho"),
+    hopeScreen("conciliacao", "Conciliação", "hope / conciliação / semana", "Sistema real · modo demo", "conciliacao/semana", "Hope SaaS: Conciliação, Semana"),
+    hopeScreen("taxas", "Taxas", "hope / conciliação / taxas", "Sistema real · modo demo", "conciliacao/taxas", "Hope SaaS: Conciliação, Taxas"),
+    hopeScreen("modo-tv", "Modo TV", "hope / tv", "A tela da TV do galpão", "tv", "Hope SaaS: Modo TV"),
   ],
 };
 

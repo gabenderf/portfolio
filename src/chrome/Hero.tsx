@@ -1,8 +1,7 @@
-import { site } from "../content/site";
+import { heroContent as hero } from "../content/hero";
 import { Btn } from "./Btn";
 
 export function Hero() {
-  const { hero } = site;
   return (
     <section className="hero" id="topo">
       <div className="hero__wash" aria-hidden="true"></div>

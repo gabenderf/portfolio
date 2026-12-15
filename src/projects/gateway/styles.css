@@ -43,8 +43,11 @@
 .gw-flow--wide { max-width: 42rem; margin-inline: auto; }
 .gw-flow--tall { display: none; max-width: 19rem; margin-inline: auto; }
 .gw-flow__note { font-family: var(--font-mono); font-size: 9px; fill: rgb(255 255 255 / 0.5); letter-spacing: 0.02em; }
+.gw .gw-pulse-group--back {
+  filter: drop-shadow(0 0 6px rgb(245 165 36 / 0.6));
+}
 .gw .gw-pulse--back {
-  stroke: #f5a524; filter: drop-shadow(0 0 6px rgb(245 165 36 / 0.6));
+  stroke: #f5a524;
   animation-duration: 4.4s;
 }
 .gw .gw-node--live { animation: gw-respira 2.8s ease-in-out infinite; }
@@ -52,7 +55,7 @@
   0%, 100% { filter: drop-shadow(0 0 0 rgb(47 191 113 / 0)); }
   50% { filter: drop-shadow(0 0 7px rgb(47 191 113 / 0.55)); }
 }
-.gw--parado .arch-pulse-wire, .gw--parado .gw-node--live { animation-play-state: paused; }
+.gw--parado .arch-pulse-wire, .gw--parado .gw-node--live, .gw--parado .gw-day__scan { animation-play-state: paused; }
 
 .gw__legend {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em 1.1em;

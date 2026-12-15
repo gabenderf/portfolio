@@ -10,6 +10,12 @@ export interface ScreenProps {
   go: (screenId: string) => void;
 }
 
+export interface HopeDemoSpec {
+  path: string;
+  title: string;
+  onReady?: (doc: Document) => void;
+}
+
 export interface Screen {
   id: string;
   /** Texto da aba. */
@@ -19,6 +25,8 @@ export interface Screen {
   /** Texto do selo do frame (padrão: "UI Interativa · Clique nas linhas"). */
   hint?: string;
   Component: ComponentType<ScreenProps>;
+  /** Quando presente, mantém um único iframe do Hope SaaS vivo ao trocar de aba e navega por History API. */
+  hopeDemo?: HopeDemoSpec;
 }
 
 export interface Project {

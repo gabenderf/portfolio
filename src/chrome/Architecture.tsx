@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { site, type FlowNode, type FlowNodeId } from "../content/site";
 import { useRovingTabs } from "./useRovingTabs";
 
@@ -100,9 +100,11 @@ function Flow({ boxes, wires, viewBox, className, label }: { boxes: Box[]; wires
       {wires.map((w) => (
         <path key={`w${w.d}`} className="arch-wire" d={w.d} />
       ))}
-      {wires.map((w) => (
-        <path key={`p${w.d}`} className={w.fast ? "arch-pulse-wire arch-pulse-wire--fast" : "arch-pulse-wire"} d={w.d} />
-      ))}
+      <g className="arch-pulse-group">
+        {wires.map((w) => (
+          <path key={`p${w.d}`} className={w.fast ? "arch-pulse-wire arch-pulse-wire--fast" : "arch-pulse-wire"} d={w.d} />
+        ))}
+      </g>
       {boxes.map((b) => (
         <Node key={b.id} box={b} node={nodes[b.id]} />
       ))}
@@ -114,7 +116,20 @@ export function Architecture() {
   const { architecture: a } = site;
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(false);
+  const pipeBoxRef = useRef<HTMLDivElement>(null);
   const onKeyDown = useRovingTabs(setStep);
+
+  useEffect(() => {
+    const el = pipeBoxRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.05 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <section className="band arch" id="plataforma">
@@ -165,7 +180,7 @@ export function Architecture() {
                 ))}
               </div>
 
-              <div className={paused ? "arch-pipeline-box pipeline-paused" : "arch-pipeline-box"}>
+              <div ref={pipeBoxRef} className={paused || !inView ? "arch-pipeline-box pipeline-paused" : "arch-pipeline-box"}>
                 <div className="arch-pipeline-header">
                   <div className="arch-pipeline-title">{a.pipeline.title}</div>
                   <button

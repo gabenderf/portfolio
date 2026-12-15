@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { MockShell } from "../../work/mock";
+import "./styles.css";
 
 export type TelaId = "simulador" | "falhas";
 

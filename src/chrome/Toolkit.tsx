@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { site } from "../content/site";
 import { Reveal } from "./useReveal";
 
@@ -7,14 +7,29 @@ import { Reveal } from "./useReveal";
  * no núcleo, com um elétron em órbita. O efeito é só CSS: um elemento de cada vez "acende" (anel de luz
  * na borda, logotipo ganhando a cor da marca e um brilho), em sequência, começando pelo T3 Code, que
  * coordena os outros. No hover, acende o que está sob o ponteiro.
+ * Pausa todas as animações automaticamente quando a seção está fora da viewport.
  */
 export function Toolkit() {
   const { toolkit: t } = site;
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "100px 0px", threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <section className="band toolkit-band" id="ferramentas" aria-labelledby="toolkit-title">
       <div className="page-pad">
         <div className="container">
-          <div className="toolkit">
+          <div ref={boxRef} className={inView ? "toolkit is-visible" : "toolkit"}>
             <Reveal className="toolkit__head">
               <span className="tag tag--gray">{t.tag}</span>
               <h2 className="t-h3" id="toolkit-title">

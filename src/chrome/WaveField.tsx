@@ -1,26 +1,40 @@
 import { useEffect, useRef } from "react";
-import { createWaveEngine } from "./waveEngine";
 
 /** Fundo de ondas em canvas, visível na página inteira (main e rodapé). */
 export function WaveField() {
-  const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const root = rootRef.current;
-    if (!canvas || !root) return;
-    const zones = Array.from(document.querySelectorAll("main, #contato"));
-    try {
-      return createWaveEngine(canvas, root, zones);
-    } catch (err) {
-      console.error(err);
-    }
+    if (!canvas) return;
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    let rafId = 0;
+
+    // Adia o import/boot do canvas para depois da primeira pintura/hidratação.
+    rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      void import("./waveEngine")
+        .then(({ createWaveEngine }) => {
+          if (cancelled) return;
+          const zones = Array.from(document.querySelectorAll("main, #contato"));
+          cleanup = createWaveEngine(canvas, glowRef.current, zones);
+        })
+        .catch((err) => console.error(err));
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      cleanup?.();
+    };
   }, []);
 
   return (
-    <div id="wave-root" ref={rootRef} aria-hidden="true">
+    <div id="wave-root" aria-hidden="true">
       <canvas id="wave-canvas" ref={canvasRef} />
+      <div className="wave-glow" ref={glowRef} />
     </div>
   );
 }

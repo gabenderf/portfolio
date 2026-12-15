@@ -1,38 +1,48 @@
-import { About } from "./chrome/About";
-import { Architecture } from "./chrome/Architecture";
-import { Contact } from "./chrome/Contact";
+import { startTransition, useEffect, useState, type ComponentType } from "react";
 import { Hero } from "./chrome/Hero";
-import { HowIWork } from "./chrome/HowIWork";
 import { IconSprite } from "./chrome/Icons";
 import { Nav } from "./chrome/Nav";
-import { Principles } from "./chrome/Principles";
 import { ToastProvider } from "./chrome/Toast";
-import { Toolkit } from "./chrome/Toolkit";
 import { useSpotlight } from "./chrome/useSpotlight";
 import { WaveField } from "./chrome/WaveField";
-import { site } from "./content/site";
-import { WorkSection } from "./work/WorkSection";
+import { navContent } from "./content/hero";
+
+interface BelowFoldMod {
+  BelowFoldMain: ComponentType;
+  BelowFoldFooter: ComponentType;
+}
 
 export function App() {
   useSpotlight();
+  const [below, setBelow] = useState<BelowFoldMod | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    // Carrega as seções abaixo da dobra em chunk separado, sem bloquear FCP/LCP nem a primeira hidratação.
+    void import("./BelowFold").then((mod) => {
+      if (!alive) return;
+      startTransition(() => {
+        setBelow({ BelowFoldMain: mod.BelowFoldMain, BelowFoldFooter: mod.BelowFoldFooter });
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   return (
     <ToastProvider>
       <a className="skip" href="#trabalho">
-        {site.nav.skipLabel}
+        {navContent.skipLabel}
       </a>
       <WaveField />
       <IconSprite />
       <Nav />
       <main>
         <Hero />
-        <About />
-        <WorkSection />
-        <Architecture />
-        <HowIWork />
-        <Toolkit />
-        <Principles />
+        {below ? <below.BelowFoldMain /> : null}
       </main>
-      <Contact />
+      {below ? <below.BelowFoldFooter /> : null}
     </ToastProvider>
   );
 }

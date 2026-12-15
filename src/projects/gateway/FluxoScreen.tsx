@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScreenProps } from "../types";
+import "./styles.css";
 
 /* Ilustração do gateway: o fluxo (no mesmo desenho do "Fluxo da plataforma") e um relógio que anda
    5 minutos por passo, acendendo as rodadas que o serviço roda sozinho. Números fictícios. */
@@ -113,13 +114,20 @@ function Flow({ layout, className }: { layout: Layout; className: string }) {
       {layout.wires.map((w) => (
         <path key={`w${w.d}`} className="arch-wire" d={w.d} />
       ))}
-      {layout.wires.map((w) => (
-        <path
-          key={`p${w.d}`}
-          className={["arch-pulse-wire", w.fast ? "arch-pulse-wire--fast" : "", w.back ? "gw-pulse--back" : ""].filter(Boolean).join(" ")}
-          d={w.d}
-        />
-      ))}
+      <g className="arch-pulse-group">
+        {layout.wires
+          .filter((w) => !w.back)
+          .map((w) => (
+            <path key={`p${w.d}`} className={w.fast ? "arch-pulse-wire arch-pulse-wire--fast" : "arch-pulse-wire"} d={w.d} />
+          ))}
+      </g>
+      <g className="gw-pulse-group--back">
+        {layout.wires
+          .filter((w) => w.back)
+          .map((w) => (
+            <path key={`p${w.d}`} className="arch-pulse-wire gw-pulse--back" d={w.d} />
+          ))}
+      </g>
       {layout.boxes.map((b) => (
         <Node key={b.id} box={b} />
       ))}
@@ -235,7 +243,7 @@ export function FluxoScreen({ reduceMotion, inVisor }: ScreenProps) {
   const noTurno = atual.minuto <= FIM;
 
   return (
-    <div className={rodando && !reduceMotion ? "gw" : "gw gw--parado"} ref={raiz}>
+    <div className={rodando && visivel && !reduceMotion ? "gw" : "gw gw--parado"} ref={raiz}>
       <div className="gw__head">
         <div className="gw__clock">
           <span className="gw__label">Relógio da ilustração</span>

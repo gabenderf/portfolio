@@ -5,11 +5,11 @@ import { LiveDemo } from "../../work/LiveDemo";
 
 const EXT = `${import.meta.env.BASE_URL}demo/ext/bancada/`;
 
-function Painel() {
-  return <LiveDemo src={`${EXT}painel.html`} title="Extensão das bancadas: painel flutuante" desktopWidth={720} />;
+function Painel({ inVisor }: { inVisor: boolean }) {
+  return <LiveDemo src={`${EXT}painel.html`} title="Extensão das bancadas: painel flutuante" desktopWidth={720} inVisor={inVisor} />;
 }
-function Popup() {
-  return <LiveDemo src={`${EXT}popup.html`} title="Extensão das bancadas: popup" desktopWidth={360} />;
+function Popup({ inVisor }: { inVisor: boolean }) {
+  return <LiveDemo src={`${EXT}popup.html`} title="Extensão das bancadas: popup" desktopWidth={360} inVisor={inVisor} />;
 }
 
 const project: Project = {

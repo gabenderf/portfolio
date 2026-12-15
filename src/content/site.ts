@@ -4,16 +4,14 @@
  * (Os textos dos projetos ficam em src/projects/<id>/index.ts.)
  */
 import type { IconName } from "../chrome/Icons";
+import { heroContent, navContent, type NavLinkItem } from "./hero";
 import antigravityLogo from "../assets/tools/antigravity.svg";
 import claudeCodeLogo from "../assets/tools/claude-code.svg";
 import codexLogo from "../assets/tools/codex.svg";
 import grokBotLogo from "../assets/tools/grok-bot.png";
 import t3CodeLogo from "../assets/tools/t3-code.svg";
 
-export interface NavLinkItem {
-  label: string;
-  href: string;
-}
+export type { NavLinkItem };
 
 export type FlowNodeId = "mkt" | "up" | "ext" | "api" | "db" | "motor" | "saas" | "tv";
 
@@ -139,32 +137,8 @@ export interface SiteContent {
 }
 
 export const site: SiteContent = {
-  nav: {
-    brandName: "Gabriel",
-    brandSurname: "Anderson Filho",
-    brandMeta: "Operações · Automação · IA",
-    menuLabel: "Menu",
-    sectionsLabel: "Seções",
-    links: [
-      { label: "Sobre", href: "#sobre" },
-      { label: "Projetos", href: "#trabalho" },
-      { label: "Plataforma", href: "#plataforma" },
-      { label: "Como trabalho", href: "#como-trabalho" },
-    ],
-    cta: { label: "Contato", href: "#contato" },
-    skipLabel: "Ir para os projetos",
-  },
-
-  hero: {
-    status: "Operações de e-commerce · IA aplicada",
-    titleLine1: "Entendo o processo.",
-    titleLine2: "Depois, construo a solução.",
-    lead:
-      "Prazer, meu nome é Gabriel. Coordeno a operação digital de uma distribuidora e desenvolvo, com IA, as ferramentas que a operação usa todo dia: " +
-      "painéis, extensões, automações e previsões. Abaixo estão os sistemas que construí para a operação da Hope, com as telas reais rodando no seu navegador.",
-    primary: { label: "Ver os projetos", href: "#trabalho" },
-    secondary: { label: "Sobre mim", href: "#sobre" },
-  },
+  nav: navContent,
+  hero: heroContent,
 
   about: {
     tag: "Sobre",

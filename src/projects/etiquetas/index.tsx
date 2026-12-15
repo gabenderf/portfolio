@@ -26,14 +26,10 @@ function preencherNota(doc: Document) {
     const alvo = label?.htmlFor ? doc.getElementById(label.htmlFor) : null;
     return alvo instanceof (doc.defaultView?.HTMLInputElement ?? HTMLInputElement) ? alvo : null;
   };
-  let tentativas = 0;
-  const tentar = () => {
+  const aplicar = (): boolean => {
     const primeiro = campo(NOTA_EXEMPLO[0][0]);
-    if (!primeiro) {
-      if (++tentativas < 40) setTimeout(tentar, 200);
-      return;
-    }
-    if (primeiro.value) return; // a pessoa já começou a digitar
+    if (!primeiro) return false;
+    if (primeiro.value) return true; // a pessoa já começou a digitar
     for (const [rotulo, valor] of NOTA_EXEMPLO) {
       const input = campo(rotulo);
       if (!input) continue;
@@ -41,15 +37,24 @@ function preencherNota(doc: Document) {
       setter?.call(input, valor);
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
+    return true;
   };
-  tentar();
+  if (aplicar() || !doc.body) return;
+  const obs = new MutationObserver(() => {
+    if (aplicar()) {
+      obs.disconnect();
+      clearTimeout(limit);
+    }
+  });
+  obs.observe(doc.body, { childList: true, subtree: true });
+  const limit = setTimeout(() => obs.disconnect(), 8000);
 }
 
-function PorNota() {
-  return <LiveDemo path="etiquetas" title="Hope SaaS: Etiquetas por nota fiscal" onReady={preencherNota} />;
+function PorNota({ inVisor }: { inVisor: boolean }) {
+  return <LiveDemo path="etiquetas" title="Hope SaaS: Etiquetas por nota fiscal" onReady={preencherNota} inVisor={inVisor} />;
 }
-function ModoLivre() {
-  return <LiveDemo path="etiquetas/livre" title="Hope SaaS: Etiquetas, Modo Livre" />;
+function ModoLivre({ inVisor }: { inVisor: boolean }) {
+  return <LiveDemo path="etiquetas/livre" title="Hope SaaS: Etiquetas, Modo Livre" inVisor={inVisor} />;
 }
 
 const project: Project = {
@@ -108,8 +113,22 @@ const project: Project = {
   repo: "https://github.com/gabenderf/hope-saas-demo/tree/main/src/features/labels",
   demoUrl: `${HOPE_DEMO_BASE}etiquetas`,
   screens: [
-    { id: "nota", label: "Por nota fiscal", url: "hope / etiquetas / por nota fiscal", hint: "Sistema real · nota fictícia", Component: PorNota },
-    { id: "livre", label: "Modo Livre", url: "hope / etiquetas / modo livre", hint: "Sistema real · digite um texto", Component: ModoLivre },
+    {
+      id: "nota",
+      label: "Por nota fiscal",
+      url: "hope / etiquetas / por nota fiscal",
+      hint: "Sistema real · nota fictícia",
+      Component: PorNota,
+      hopeDemo: { path: "etiquetas", title: "Hope SaaS: Etiquetas por nota fiscal", onReady: preencherNota },
+    },
+    {
+      id: "livre",
+      label: "Modo Livre",
+      url: "hope / etiquetas / modo livre",
+      hint: "Sistema real · digite um texto",
+      Component: ModoLivre,
+      hopeDemo: { path: "etiquetas/livre", title: "Hope SaaS: Etiquetas, Modo Livre" },
+    },
   ],
 };
 

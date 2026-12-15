@@ -5,7 +5,6 @@ import { EVENTO, SEGREDO } from "./config";
 import { Confetti, GiftTag, HintArrow, Lettering } from "./decor";
 import { TAPS } from "./paper";
 import { PaperStage } from "./PaperStage";
-import { makeShareImage } from "./shareImage";
 import { buzz, chime, crinkle } from "./sound";
 
 /** Uma frase por estágio; a última aparece enquanto o papel termina de abrir. */
@@ -71,11 +70,13 @@ export function Reveal({ draw, seed }: { draw: Draw; seed: number }) {
   };
 
   const prepareShot = () => {
-    shotPromise.current ??= makeShareImage(draw.giver, draw.receiver, seed).then((blob) => {
-      const next = { blob, url: URL.createObjectURL(blob) };
-      setShot(next);
-      return next;
-    });
+    shotPromise.current ??= import("./shareImage").then(({ makeShareImage }) =>
+      makeShareImage(draw.giver, draw.receiver, seed).then((blob) => {
+        const next = { blob, url: URL.createObjectURL(blob) };
+        setShot(next);
+        return next;
+      }),
+    );
     return shotPromise.current;
   };
 

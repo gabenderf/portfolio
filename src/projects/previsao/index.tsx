@@ -1,15 +1,16 @@
 /* Motor de previsão (previsao-expedicao). As duas primeiras telas são o Hope SaaS real em modo demo
    (abas Previsão e Planejamento, que rodam o motor); simulador e falhas são simulações explicativas.
    Lógica pura das simulações em ./model.ts, dados em ./data.ts. */
+import { lazy } from "react";
 import type { Project } from "../types";
 import { HOPE_DEMO_BASE, LiveDemo } from "../../work/LiveDemo";
-import { SimuladorScreen } from "./SimuladorScreen";
-import { FalhasScreen } from "./FalhasScreen";
-import "./styles.css";
+
+const SimuladorScreen = lazy(() => import("./SimuladorScreen").then((m) => ({ default: m.SimuladorScreen })));
+const FalhasScreen = lazy(() => import("./FalhasScreen").then((m) => ({ default: m.FalhasScreen })));
 
 const live = (path: string, title: string) =>
-  function LiveScreen() {
-    return <LiveDemo path={path} title={title} />;
+  function LiveScreen({ inVisor }: { inVisor: boolean }) {
+    return <LiveDemo path={path} title={title} inVisor={inVisor} />;
   };
 
 const project: Project = {
@@ -73,8 +74,22 @@ const project: Project = {
   repo: "https://github.com/gabenderf/previsao-expedicao-demo",
   demoUrl: `${HOPE_DEMO_BASE}expedicao/previsao`,
   screens: [
-    { id: "previsao", label: "Previsão", url: "hope / expedição / previsão", hint: "Sistema real · modo demo", Component: live("expedicao/previsao", "Hope SaaS: Previsão") },
-    { id: "planejamento", label: "Planejamento", url: "hope / expedição / planejamento", hint: "Sistema real · modo demo", Component: live("expedicao/planejamento", "Hope SaaS: Planejamento") },
+    {
+      id: "previsao",
+      label: "Previsão",
+      url: "hope / expedição / previsão",
+      hint: "Sistema real · modo demo",
+      Component: live("expedicao/previsao", "Hope SaaS: Previsão"),
+      hopeDemo: { path: "expedicao/previsao", title: "Hope SaaS: Previsão" },
+    },
+    {
+      id: "planejamento",
+      label: "Planejamento",
+      url: "hope / expedição / planejamento",
+      hint: "Sistema real · modo demo",
+      Component: live("expedicao/planejamento", "Hope SaaS: Planejamento"),
+      hopeDemo: { path: "expedicao/planejamento", title: "Hope SaaS: Planejamento" },
+    },
     {
       id: "simulador",
       label: "Como o motor funciona",

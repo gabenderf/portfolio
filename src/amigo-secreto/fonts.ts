@@ -3,7 +3,13 @@ import { useEffect, useState } from "react";
 export const FONT_PEN = (px: number) => `600 ${px}px Caveat, "Segoe Print", cursive`;
 export const FONT_BODY = (px: number, weight = 500) => `${weight} ${px}px "Shantell Sans", "Comic Sans MS", sans-serif`;
 
-/** Espera as fontes que vão para o canvas (canvas não troca de fonte depois de desenhar). */
+/** Carrega apenas a fonte manuscrita usada no canvas do papel (mais rápido no primeiro quadro). */
+export function loadPaperFont(sample: string): Promise<void> {
+  const timeout = new Promise<void>((resolve) => setTimeout(resolve, 2500));
+  return Promise.race([document.fonts.load(FONT_PEN(40), sample || "a").then(() => undefined), timeout]).catch(() => undefined);
+}
+
+/** Espera todas as fontes usadas na imagem final de "Salvar quem eu tirei". */
 export function loadFonts(sample: string): Promise<void> {
   const loads = [
     document.fonts.load(FONT_PEN(40), sample || "a"),
@@ -19,7 +25,7 @@ export function useFontsReady(sample: string): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    void loadFonts(sample).then(() => alive && setReady(true));
+    void loadPaperFont(sample).then(() => alive && setReady(true));
     return () => {
       alive = false;
     };

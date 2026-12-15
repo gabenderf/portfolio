@@ -1,9 +1,10 @@
 /* Gateway Shopee (gateway-shopee). O serviço não tem tela própria: as duas telas são ilustrações
    feitas em código para o portfólio (fluxo e rodadas; antes e agora), com dados fictícios. */
+import { lazy } from "react";
 import type { Project } from "../types";
-import { FluxoScreen } from "./FluxoScreen";
-import { AntesScreen } from "./AntesScreen";
-import "./styles.css";
+
+const FluxoScreen = lazy(() => import("./FluxoScreen").then((m) => ({ default: m.FluxoScreen })));
+const AntesScreen = lazy(() => import("./AntesScreen").then((m) => ({ default: m.AntesScreen })));
 
 const project: Project = {
   id: "gateway",

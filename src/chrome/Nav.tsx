@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { site } from "../content/site";
+import { navContent as nav } from "../content/hero";
 import { reducedMotionQuery } from "../lib/useReducedMotion";
 import { Btn } from "./Btn";
 
 const SPY_IDS = ["topo", "trabalho", "plataforma", "como-trabalho", "principios", "contato"];
 
 export function Nav() {
-  const { nav } = site;
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("topo");
   const [scrolled, setScrolled] = useState(false);
@@ -14,29 +13,68 @@ export function Nav() {
   const shuffleTimer = useRef(0);
   const shuffleStop = useRef(0);
 
-  // scroll spy
+  // scroll spy sob demanda: não lê offsetTop no mount com scrollY=0 (preserva content-visibility: auto na carga inicial)
   useEffect(() => {
-    let tick = false;
-    const mark = () => {
-      tick = false;
-      const y = window.scrollY + 140;
-      let cur = "topo";
+    let raf = 0;
+    let measureRaf = 0;
+    let offsets: { id: string; top: number }[] = [];
+    let ro: ResizeObserver | null = null;
+
+    const measure = () => {
+      measureRaf = 0;
+      const next: { id: string; top: number }[] = [];
       for (const id of SPY_IDS) {
         const el = document.getElementById(id);
-        if (el && el.offsetTop <= y) cur = id;
+        if (el) next.push({ id, top: el.offsetTop });
       }
-      setCurrent(cur);
-      setScrolled(window.scrollY > 24);
+      offsets = next;
+      if (!ro && typeof ResizeObserver !== "undefined") {
+        ro = new ResizeObserver(onResize);
+        ro.observe(document.body);
+      }
     };
+
+    const mark = () => {
+      raf = 0;
+      const scrollY = window.scrollY;
+      const nextScrolled = scrollY > 24;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+      if (scrollY <= 24) {
+        setCurrent((prev) => (prev === "topo" ? prev : "topo"));
+        return;
+      }
+      if (!offsets.length) measure();
+      const y = scrollY + 140;
+      let cur = "topo";
+      for (let i = 0; i < offsets.length; i++) {
+        if (offsets[i].top <= y) cur = offsets[i].id;
+      }
+      setCurrent((prev) => (prev === cur ? prev : cur));
+    };
+
     const onScroll = () => {
-      if (!tick) {
-        tick = true;
-        requestAnimationFrame(mark);
+      if (!raf) raf = requestAnimationFrame(mark);
+    };
+    const onResize = () => {
+      if (!offsets.length) return;
+      if (!measureRaf) {
+        measureRaf = requestAnimationFrame(() => {
+          measure();
+          mark();
+        });
       }
     };
-    mark();
+
+    if (window.scrollY > 24) mark();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(measureRaf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      ro?.disconnect();
+    };
   }, []);
 
   // limpeza do efeito "embaralhar" da marca
