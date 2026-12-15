@@ -160,7 +160,7 @@ export const site: SiteContent = {
     titleLine1: "Entendo o processo.",
     titleLine2: "Depois, construo a solução.",
     lead:
-      "Sou Gabriel. Coordeno a operação digital de uma distribuidora e desenvolvo, com IA, as ferramentas que a operação usa todo dia: " +
+      "Prazer, meu nome é Gabriel. Coordeno a operação digital de uma distribuidora e desenvolvo, com IA, as ferramentas que a operação usa todo dia: " +
       "painéis, extensões, automações e previsões. Abaixo estão os sistemas que construí para a operação da Hope, com as telas reais rodando no seu navegador.",
     primary: { label: "Ver os projetos", href: "#trabalho" },
     secondary: { label: "Sobre mim", href: "#sobre" },
