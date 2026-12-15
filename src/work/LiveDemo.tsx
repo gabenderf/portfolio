@@ -31,13 +31,15 @@ interface Props {
   title: string;
   /** largura "de desktop" em que o app é desenhado antes de ser reduzido para caber. */
   desktopWidth?: number;
+  /** Chamado com o documento do iframe (mesma origem) quando ele termina de carregar. */
+  onReady?: (doc: Document) => void;
 }
 
 /**
  * O app real rodando num iframe. Em telas largas ele é desenhado a `desktopWidth` px e
  * reduzido por transform para caber na moldura; em telas estreitas usa o layout mobile do próprio app.
  */
-export function LiveDemo({ path = "", src, title, desktopWidth = 1200 }: Props) {
+export function LiveDemo({ path = "", src, title, desktopWidth = 1200, onReady }: Props) {
   const url = src ?? `${HOPE_DEMO_BASE}${path}`;
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -56,7 +58,7 @@ export function LiveDemo({ path = "", src, title, desktopWidth = 1200 }: Props) 
     return () => ro.disconnect();
   }, [src, path]);
 
-    // O Hope SaaS tem layout mobile próprio; as páginas das extensões são sempre desenhadas em desktopWidth.
+  // O Hope SaaS tem layout mobile próprio; as páginas das extensões são sempre desenhadas em desktopWidth.
   const virtualW = size ? (size.w < 640 && !src ? 390 : Math.max(size.w, desktopWidth)) : desktopWidth;
   const scale = size ? size.w / virtualW : 1;
   const virtualH = size ? size.h / scale : 800;
@@ -69,7 +71,11 @@ export function LiveDemo({ path = "", src, title, desktopWidth = 1200 }: Props) 
           src={url}
           title={title}
           loading="lazy"
-          onLoad={() => setLoadedPath(url)}
+          onLoad={(e) => {
+            setLoadedPath(url);
+            const doc = e.currentTarget.contentDocument;
+            if (onReady && doc) onReady(doc);
+          }}
           style={{ width: virtualW, height: virtualH, transform: `scale(${scale})` }}
         />
       ) : null}

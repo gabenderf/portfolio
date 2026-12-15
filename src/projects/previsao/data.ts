@@ -60,9 +60,9 @@ export const CENARIOS: Cenario[] = [
   },
   {
     id: "borda",
-    label: "Borda 17:45",
-    descricao: "965 obrigatórios com 3 pessoas a 35/h: o passo das 17:40 zera a fila e o crédito vai para 17:45.",
-    estado: { pessoas: 3, ritmo: 35, obrigatorios: 965, adiantamento: 0, agora: hm(7, 59), dia: "ter", chegadas: false },
+    label: "Borda 17:05",
+    descricao: "900 obrigatórios com 3 pessoas a 35/h: o passo das 17:00 zera a fila e o crédito vai para 17:05.",
+    estado: { pessoas: 3, ritmo: 35, obrigatorios: 900, adiantamento: 0, agora: hm(7, 59), dia: "ter", chegadas: false },
     esperado: null,
   },
 ];
@@ -104,7 +104,7 @@ export const CASOS: Caso[] = [
     titulo: "Tela errada",
     parecia: { valor: "6", legenda: "pedidos lidos", num: 6 },
     certo: { valor: "1.250", legenda: "pedidos no dia", num: 1250 },
-    fonte: "leitura do coletor contra o volume do dia",
+    fonte: "leitura do raspador contra o volume do dia",
     como: "Raspar a tela errada devolve um número pequeno, bem formatado, sem erro algum. Só a comparação com o tamanho conhecido do dia mostra que 6 não pode ser a fila.",
   },
   {
@@ -114,7 +114,7 @@ export const CASOS: Caso[] = [
     parecia: { valor: "567", legenda: "pedidos da sub-aba padrão", num: 567 },
     certo: { valor: "852", legenda: "pedidos da etapa inteira", num: 852 },
     fonte: "sub-aba padrão contra a sub-aba \"Todos\" da mesma etapa",
-    como: "O total do rodapé confirmava a metade lida, então o capturado batia com o esperado. A etapa inteira só aparece na sub-aba \"Todos\"; hoje o coletor aborta se não consegue selecioná-la.",
+    como: "O total do rodapé confirmava a metade lida, então o capturado batia com o esperado. A etapa inteira só aparece na sub-aba \"Todos\"; depois disso, o raspador passou a abortar quando não conseguia selecioná-la.",
   },
   {
     id: "oculta",
@@ -123,7 +123,7 @@ export const CASOS: Caso[] = [
     parecia: { valor: "69", legenda: "pedidos capturados", num: 69 },
     certo: { valor: "258", legenda: "pedidos esperados", num: 258 },
     fonte: "capturado contra o total esperado do rodapé",
-    como: "Com a janela oculta a lista não renderiza. O coletor para de rolar, pede foco e, se esgotar 60 s, grava o snapshot como incompleto com o motivo janela_oculta, em vez de entregar 69 como se fosse tudo.",
+    como: "Com a janela oculta a lista não renderiza. O raspador passou a parar de rolar, pedir foco e, se esgotasse 60 s, gravar o snapshot como incompleto com o motivo janela_oculta, em vez de entregar 69 como se fosse tudo.",
   },
   {
     id: "coberta",
@@ -183,129 +183,3 @@ export const CASOS: Caso[] = [
   },
 ];
 
-/* ---------- Uma função, três lugares ---------- */
-
-export type NoId = "fonte" | "coletor" | "painel";
-
-export interface ArquivoCopia {
-  nome: string;
-  estado: string;
-}
-
-export interface No {
-  id: NoId;
-  titulo: string;
-  caminho: string;
-  papel: string;
-  difere: string;
-  verificacao: string;
-  arquivos: ArquivoCopia[];
-  /** hash do arquivo inteiro (valores ilustrativos) */
-  hashArquivo: string;
-  /** hash do código sem comentários (valores ilustrativos) */
-  hashLogica: string;
-}
-
-export const HASH_DRIFT = { arquivo: "c40d9e17", logica: "91ab33f0" };
-
-export const NOS: No[] = [
-  {
-    id: "fonte",
-    titulo: "Fonte",
-    caminho: "previsao-expedicao/motor/previsao.js",
-    papel: "Único lugar onde o motor é editado. Função pura: o instante entra por parâmetro, sem DOM, fetch, Supabase nem relógio implícito.",
-    difere: "Nada: é a referência. Pendência documentada: a conversão do instante usa o relógio do navegador, então o motor só vale com o navegador em São Paulo.",
-    verificacao: "17 verificações do motor e 96 do parser rodam em memória, porque não há efeito colateral para isolar.",
-    arquivos: [
-      { nome: "previsao.js", estado: "fonte" },
-      { nome: "parser.js", estado: "fonte" },
-      { nome: "prazo.js", estado: "fonte" },
-    ],
-    hashArquivo: "a3f9c21d",
-    hashLogica: "5e07b8d2",
-  },
-  {
-    id: "coletor",
-    titulo: "Coletor",
-    caminho: "coletor-fila/previsao.js",
-    papel: "Congela a meta do dia na primeira coleta de dados e depois só atualiza a previsão viva.",
-    difere: "Nada. Os três arquivos são byte a byte idênticos aos da fonte.",
-    verificacao: "Comparação por hash de cada arquivo contra a fonte, conferida em 08/11/2026. Como não há build step, a distribuição é por cópia de arquivo.",
-    arquivos: [
-      { nome: "previsao.js", estado: "idêntico" },
-      { nome: "parser.js", estado: "idêntico" },
-      { nome: "prazo.js", estado: "idêntico" },
-    ],
-    hashArquivo: "a3f9c21d",
-    hashLogica: "5e07b8d2",
-  },
-  {
-    id: "painel",
-    titulo: "Painel (Hope SaaS)",
-    caminho: "hope-saas, cópia do motor",
-    papel: "Recalcula a previsão viva o dia todo e mostra a divergência entre a meta congelada e a viva.",
-    difere: "A lógica é idêntica. Diferem só o cabeçalho de aviso \"CÓPIA SEM EDIÇÃO\" e um comentário.",
-    verificacao: "Compara-se o código sem comentários. Se fossem dois códigos, o alerta de divergência dispararia por bug em vez de por realidade operacional.",
-    arquivos: [{ nome: "previsao.js", estado: "lógica idêntica" }],
-    hashArquivo: "7be104a9",
-    hashLogica: "5e07b8d2",
-  },
-];
-
-export const PUREZA = ["sem relógio implícito", "sem rede", "sem DOM", "sem Supabase"];
-
-/* ---------- Calibração ---------- */
-
-export interface DiaFator {
-  dia: Dia;
-  label: string;
-  fator: number;
-  desvio: string;
-  volume: string;
-  nota: string;
-}
-
-export const DIAS: DiaFator[] = [
-  {
-    dia: "seg",
-    label: "Seg",
-    fator: 1.0,
-    desvio: "0,000 (3 de 3 segundas)",
-    volume: "~906 pedidos",
-    nota: "Às 7h40 de segunda 100% da carga obrigatória já está visível: nada pago na segunda vence na segunda.",
-  },
-  {
-    dia: "ter",
-    label: "Ter",
-    fator: 1.175,
-    desvio: "não detalhado por dia",
-    volume: "~1.348 pedidos",
-    nota: "Dia crítico: recebe o acúmulo de domingo e segunda. Com a capacidade padrão (~1.125 pedidos) a terça não fecha.",
-  },
-  {
-    dia: "qua",
-    label: "Qua",
-    fator: 1.431,
-    desvio: "1% a 4,6% (quarta a sexta)",
-    volume: "~650 pedidos",
-    nota: "Base menor e fator maior: o dia tem metade do volume da terça.",
-  },
-  {
-    dia: "qui",
-    label: "Qui",
-    fator: 1.371,
-    desvio: "1% a 4,6% (quarta a sexta)",
-    volume: "~650 pedidos",
-    nota: "Mesmo perfil de quarta: base menor, fator maior.",
-  },
-  {
-    dia: "sex",
-    label: "Sex",
-    fator: 1.36,
-    desvio: "1% a 4,6% (quarta a sexta)",
-    volume: "~650 pedidos",
-    nota: "Mesmo perfil de quarta e quinta.",
-  },
-];
-
-export const FATOR_GLOBAL = { valor: 1.274, cv: "12,8%" };

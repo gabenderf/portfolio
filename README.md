@@ -2,12 +2,15 @@
 
 Site pessoal publicado em **[gabeand.ia.br](https://gabeand.ia.br)**.
 
-Mostra os sistemas que construí para a expedição de um e-commerce (Plataforma Hope), com as **telas reais** rodando no navegador em modo demonstração:
+Mostra os sistemas que construí para a operação de um e-commerce (Plataforma Hope), com as **telas reais** rodando no navegador em modo demonstração:
 
 - **Hope SaaS**: a plataforma de gestão (Expedição, Conciliação Shopee e Etiquetas). É o próprio app, compilado em modo demo (dados gerados no navegador, login sem senha, sem banco), em `public/demo/hope`. O portfólio entra como administrador, o único perfil do demo com os três módulos.
-- **Extensão das bancadas** e **Coletor da fila**: o HTML e o CSS reais das extensões de Chrome, com um script de demonstração no lugar do service worker, em `public/demo/ext`.
-- **Motor de previsão**: um simulador interativo do motor (ele não tem tela própria no sistema real).
-- **Gerador de etiquetas B2B**: uma etiqueta de exemplo no leiaute real, com dados fictícios. O código está em [etiquetas-nf-demo](https://github.com/gabenderf/etiquetas-nf-demo).
+- **Extensão das bancadas**: o HTML e o CSS reais da extensão de Chrome, com um script de demonstração no lugar do service worker, em `public/demo/ext`.
+- **Gateway Shopee**: o serviço que lê a API oficial da Shopee não tem tela, então o card traz duas ilustrações feitas em código (o fluxo com as rodadas e o antes e agora do raspador manual).
+- **Motor de previsão**: as abas Previsão e Planejamento do Hope SaaS, que rodam o motor, e duas simulações que explicam a lógica.
+- **Gerador de etiquetas B2B**: o módulo Etiquetas do Hope SaaS, aberto com uma nota fictícia já preenchida.
+
+O código de cada sistema está num repositório de demonstração próprio: [hope-saas-demo](https://github.com/gabenderf/hope-saas-demo), [upseller-extension-demo](https://github.com/gabenderf/upseller-extension-demo) e [previsao-expedicao-demo](https://github.com/gabenderf/previsao-expedicao-demo).
 
 Nenhum dado real da operação aparece e nada aqui fala com um backend.
 
@@ -42,10 +45,11 @@ Vite, React 19 e TypeScript (strict). CSS próprio, com os tokens do design syst
 
 | Pasta | O que é |
 |---|---|
-| `src/chrome/` | Seções da página: nav, hero, sobre, plataforma, como trabalho, princípios e contato |
+| `src/chrome/` | Seções da página: nav, hero, sobre, plataforma, como trabalho, ferramentas, princípios e contato |
 | `src/content/site.ts` | Todo o texto das seções |
 | `src/work/` | Cards, abas, moldura, visor e `LiveDemo` (iframe que encaixa as telas reais na moldura) |
 | `src/projects/<id>/` | Um projeto por pasta: textos, telas e, quando há, a simulação |
+| `src/assets/tools/` | Logotipos das ferramentas da seção Minha bancada |
 | `public/demo/` | Builds e páginas de demonstração dos sistemas reais |
 | `scripts/` | Geração do demo do Hope SaaS |
 | `design-system1/` | Design system de referência (especificação e tokens) |

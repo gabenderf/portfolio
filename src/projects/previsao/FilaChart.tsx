@@ -58,7 +58,7 @@ export function FilaChart({ prev, agora, comChegadas }: Props) {
 
   const resumo =
     term === null
-      ? `Fila obrigatória não zera até as 17:40; sobram ${fmt.int(Math.round(p50.sobra))} pedidos.`
+      ? `Fila obrigatória não zera até as ${hhmm(FIM_TURNO)}; sobram ${fmt.int(Math.round(p50.sobra))} pedidos.`
       : `Fila obrigatória zera às ${hhmm(term)}.`;
 
   return (
@@ -118,7 +118,7 @@ export function FilaChart({ prev, agora, comChegadas }: Props) {
       {/* fim do turno */}
       <line x1={fimX} x2={fimX} y1={T - 6} y2={B} className="pv-fim" />
       <text x={fimX - 5} y={T + 4} textAnchor="end" className="pv-fim-t">
-        fim do turno 17:40
+        fim do turno {hhmm(FIM_TURNO)}
       </text>
 
       {/* agora */}

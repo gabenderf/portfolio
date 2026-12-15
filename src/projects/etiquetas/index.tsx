@@ -1,66 +1,115 @@
-/* Gerador de etiquetas B2B (etiquetas-nf). A tela é o próprio sistema (public/demo/etiquetas),
-   com dados fictícios e sem banco: o cadastro de clientes fica só no navegador. */
+/* Gerador de etiquetas B2B: hoje o módulo Etiquetas do Hope SaaS (src/features/labels).
+   As telas são o próprio SaaS em modo demonstração (public/demo/hope). A aba "Por nota fiscal"
+   abre preenchida com uma nota fictícia, para as etiquetas aparecerem sem precisar de um PDF. */
 import type { Project } from "../types";
-import { LiveDemo } from "../../work/LiveDemo";
+import { HOPE_DEMO_BASE, LiveDemo } from "../../work/LiveDemo";
 
-const SRC = `${import.meta.env.BASE_URL}demo/etiquetas/index.html`;
+/** Nota fictícia: cliente, CNPJ (com dígito verificador inválido de propósito) e endereço inventados. */
+const NOTA_EXEMPLO: [rotulo: string, valor: string][] = [
+  ["Razão social ou nome", "CLINICA EXEMPLO LTDA"],
+  ["CNPJ ou CPF", "12345678000190"],
+  ["Logradouro e número", "RUA DAS ACACIAS, 100"],
+  ["Bairro", "CENTRO"],
+  ["Cidade/UF", "CAMPINAS/SP"],
+  ["Número da NF", "000123"],
+  ["Volumes", "40"],
+];
 
-function Gerador() {
-  return <LiveDemo src={SRC} title="Gerador de etiquetas B2B" desktopWidth={1200} />;
+/**
+ * Preenche o formulário do módulo dentro do iframe (mesma origem). A rota é carregada sob demanda,
+ * então espera os campos aparecerem. Usa o setter nativo e um evento `input`, como faria a digitação,
+ * para o React do app aceitar o valor. Sem CEP de propósito: ele dispararia a busca no ViaCEP.
+ */
+function preencherNota(doc: Document) {
+  const campo = (rotulo: string) => {
+    const label = [...doc.querySelectorAll("label")].find((l) => l.textContent?.replace("*", "").trim() === rotulo);
+    const alvo = label?.htmlFor ? doc.getElementById(label.htmlFor) : null;
+    return alvo instanceof (doc.defaultView?.HTMLInputElement ?? HTMLInputElement) ? alvo : null;
+  };
+  let tentativas = 0;
+  const tentar = () => {
+    const primeiro = campo(NOTA_EXEMPLO[0][0]);
+    if (!primeiro) {
+      if (++tentativas < 40) setTimeout(tentar, 200);
+      return;
+    }
+    if (primeiro.value) return; // a pessoa já começou a digitar
+    for (const [rotulo, valor] of NOTA_EXEMPLO) {
+      const input = campo(rotulo);
+      if (!input) continue;
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")?.set;
+      setter?.call(input, valor);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  };
+  tentar();
+}
+
+function PorNota() {
+  return <LiveDemo path="etiquetas" title="Hope SaaS: Etiquetas por nota fiscal" onReady={preencherNota} />;
+}
+function ModoLivre() {
+  return <LiveDemo path="etiquetas/livre" title="Hope SaaS: Etiquetas, Modo Livre" />;
 }
 
 const project: Project = {
   id: "etiquetas",
   order: 5,
   layout: "feature",
-  kicker: "05 · Expedição B2B",
+  kicker: "05 · Módulo do Hope SaaS",
   title: "Gerador de etiquetas B2B",
-  lead: "Cria as etiquetas de todos os volumes de um pedido B2B a partir da nota fiscal, prontas para imprimir.",
+  lead: "Cria as etiquetas de todos os volumes de um pedido B2B a partir do PDF da nota fiscal. Começou como ferramenta separada e hoje é um módulo do Hope SaaS.",
   story: {
     before: "Os pedidos B2B precisam sair com cada volume identificado, e montar isso à mão era lento e sujeito a erro.",
     after:
-      "Você carrega a nota fiscal (XML ou PDF) e o gerador preenche os dados sozinho e cria todas as etiquetas, com logo, dados do cliente, nota, numeração do volume (01/40, 02/40…), lote e validade.",
+      "Você carrega o PDF da nota fiscal e o módulo preenche cliente, nota e quantidade de volumes sozinho e cria todas as etiquetas, com logo, numeração do volume (01/40, 02/40…), lote e validade.",
     result: "Rastreabilidade de lote e validade em cada volume, o que é essencial para quem distribui produto cirúrgico.",
   },
   context: [
     "Pedido B2B sai em vários volumes, e cada um precisa ir identificado: para quem vai, de qual nota é, qual volume da sequência e de qual lote. Montar isso à mão, volume por volume, era lento e deixava espaço para erro.",
-    "O gerador lê a própria nota fiscal, no XML da NF-e ou no PDF da DANFE, e preenche destinatário, CNPJ, endereço, número da nota e quantidade de volumes. Depois gera uma etiqueta por volume, pronta para a impressora térmica.",
-    "O que você vê ao lado é o sistema de verdade, em modo demonstração: já abre com uma nota de exemplo fictícia, e o cadastro de clientes fica só no seu navegador. Dá para trocar a quantidade de volumes, o tamanho da etiqueta ou carregar o XML de uma nota.",
-    "Hoje o gerador também é um módulo do Hope SaaS, com o mesmo login e as mesmas permissões do resto da plataforma.",
+    "O gerador nasceu como ferramenta separada e, em novembro de 2026, virou um módulo do Hope SaaS, com o mesmo login, as mesmas permissões e a mesma auditoria do resto da plataforma. A leitura da nota e o desenho da etiqueta vieram sem mudança de regra e foram conferidos contra a versão antiga em 170 notas reais, com o mesmo resultado.",
+    "Na mudança ficou só o que a expedição usa: a leitura do PDF da DANFE, porque o XML nunca era usado, e um Modo Livre para o que não tem nota, com texto formatado, cópias e ajuste automático ao tamanho da etiqueta.",
+    "O que você vê ao lado é o módulo de verdade, em modo demonstração, já preenchido com uma nota fictícia. Dá para mudar o cliente, a quantidade de volumes e o tamanho da etiqueta, ou abrir o Modo Livre.",
   ],
   concepts: [
     {
-      title: "Lê a NF em dois formatos",
-      text: "No XML, os campos vêm direto da estrutura da NF-e. No PDF, o texto é localizado pela posição na página, com regras de recuperação para quando o leiaute da DANFE varia.",
+      title: "Lê a DANFE pela posição do texto",
+      text: "O PDF não tem campos: o texto é localizado pela posição na página, com regras de recuperação para quando o leiaute da DANFE muda de um emissor para outro.",
+    },
+    {
+      title: "Porte conferido nota a nota",
+      text: "Antes de trocar a ferramenta antiga pelo módulo, as duas leram as mesmas 170 notas reais e deram o mesmo resultado. A única diferença aceita foi uma correção: o mês de fabricação de nota emitida no dia 1º.",
     },
     {
       title: "Numeração sem pular volume",
       text: "As etiquetas saem em sequência (01/40, 02/40…) a partir da quantidade de volumes da nota. Ninguém digita volume por volume.",
     },
     {
-      title: "Funciona sem conexão",
-      text: "O cadastro de clientes fica no Supabase e é espelhado no navegador, com busca por nome, CNPJ ou cidade. Se a conexão cair, a expedição continua imprimindo.",
+      title: "Texto que cabe na etiqueta",
+      text: "A fonte se ajusta ao tamanho escolhido, de 60 x 30 mm a 100 x 150 mm ou sob medida, para nenhum dado ser cortado na impressão.",
     },
     {
-      title: "Texto que cabe na etiqueta",
-      text: "A fonte se ajusta ao tamanho escolhido, de 60 x 30 mm a 100 x 150 mm, para nenhum dado ser cortado na impressão.",
+      title: "Só carrega o que usa",
+      text: "O leitor de PDF só é baixado quando alguém abre uma nota. Quem usa só o Modo Livre não espera por ele.",
     },
   ],
-  stack: ["JavaScript", "HTML e CSS", "pdf.js", "NF-e (XML)", "Supabase"],
+  stack: ["React 19", "TypeScript", "pdf.js", "ViaCEP", "Supabase (Auth e permissões)"],
   metrics: [
-    { label: "Formatos de NF", value: "2", sub: "XML da NF-e e PDF da DANFE" },
-    { label: "Tamanhos de etiqueta", value: "5", sub: "de 60 x 30 a 100 x 150 mm" },
+    { label: "Notas conferidas", value: "170", sub: "mesmo resultado da versão antiga" },
+    { label: "Tamanhos de etiqueta", value: "5", sub: "de 60 x 30 a 100 x 150 mm, ou sob medida" },
   ],
   arch: [
-    "A nota entra como arquivo XML ou PDF e vira os dados do destinatário e da NF.",
-    "Lote, fabricação e validade são preenchidos ou gerados na própria tela.",
-    "Uma etiqueta é montada por volume, com a numeração da sequência.",
-    "A impressão sai no tamanho da etiqueta térmica escolhida.",
+    "O PDF da DANFE é lido no navegador e vira destinatário, CNPJ, endereço, número da nota e quantidade de volumes; o CEP completa o endereço pelo ViaCEP.",
+    "Mês e ano de fabricação, validade e lote são preenchidos na tela, e o lote pode ser gerado ali mesmo.",
+    "Uma etiqueta é montada por volume, com o logo da empresa e a numeração da sequência.",
+    "A impressão sai no tamanho do rolo da impressora térmica.",
+    "A tela fica atrás da permissão etiquetas.ver, como qualquer módulo da plataforma.",
   ],
-  repo: "https://github.com/gabenderf/etiquetas-nf-demo",
-  demoUrl: SRC,
+  repo: "https://github.com/gabenderf/hope-saas-demo/tree/main/src/features/labels",
+  demoUrl: `${HOPE_DEMO_BASE}etiquetas`,
   screens: [
-    { id: "gerador", label: "Gerador", url: "etiquetas / nota fiscal", hint: "Sistema real · dados fictícios", Component: Gerador },
+    { id: "nota", label: "Por nota fiscal", url: "hope / etiquetas / por nota fiscal", hint: "Sistema real · nota fictícia", Component: PorNota },
+    { id: "livre", label: "Modo Livre", url: "hope / etiquetas / modo livre", hint: "Sistema real · digite um texto", Component: ModoLivre },
   ],
 };
 

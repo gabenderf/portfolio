@@ -41,18 +41,6 @@ export function About() {
                   </li>
                 ))}
               </Reveal>
-
-              <Reveal className="about-tools" index={1}>
-                <p className="t-label text-accent">{a.toolsLabel}</p>
-                <ul>
-                  {a.tools.map((t) => (
-                    <li key={t.name}>
-                      <strong>{t.name}</strong>
-                      <span>{t.use}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Reveal>
             </div>
           </div>
         </div>

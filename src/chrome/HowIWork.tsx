@@ -8,7 +8,6 @@ export function HowIWork() {
   const { how: h } = site;
   const [step, setStep] = useState(0);
   const onKeyDown = useRovingTabs(setStep);
-  const activeCast = h.steps[step].cast;
 
   return (
     <section className="band how" id="como-trabalho">
@@ -87,18 +86,6 @@ export function HowIWork() {
                 </div>
               </article>
             ))}
-
-            <div className="how-cast" aria-label={h.castLabel}>
-              <p className="t-label text-faint how-cast__label">{h.castLabel}</p>
-              <ul>
-                {h.cast.map((c, i) => (
-                  <li key={c.who} className="how-cast__item" data-on={activeCast.includes(i) ? "" : undefined}>
-                    <strong>{c.who}</strong>
-                    <span>{c.role}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </div>
       </div>

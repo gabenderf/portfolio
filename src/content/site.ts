@@ -4,6 +4,11 @@
  * (Os textos dos projetos ficam em src/projects/<id>/index.ts.)
  */
 import type { IconName } from "../chrome/Icons";
+import antigravityLogo from "../assets/tools/antigravity.svg";
+import claudeCodeLogo from "../assets/tools/claude-code.svg";
+import codexLogo from "../assets/tools/codex.svg";
+import grokBotLogo from "../assets/tools/grok-bot.png";
+import t3CodeLogo from "../assets/tools/t3-code.svg";
 
 export interface NavLinkItem {
   label: string;
@@ -59,8 +64,6 @@ export interface SiteContent {
     paragraphs: string[];
     timelineLabel: string;
     timeline: { when: string; what: string; text: string }[];
-    toolsLabel: string;
-    tools: { name: string; use: string }[];
     education: { label: string; title: string; text: string };
   };
   work: { tag: string; title: string; lead: string };
@@ -86,7 +89,6 @@ export interface SiteContent {
     stepsLabel: string;
     exampleLabel: string;
     siteLabel: string;
-    castLabel: string;
     role: { label: string; text: string };
     orchestration: { label: string; text: string; linkLabel: string; href: string };
     steps: {
@@ -97,18 +99,18 @@ export interface SiteContent {
       text: string;
       example: string;
       site: string;
-      /** índices em `cast` destacados quando a etapa está ativa. */
-      cast: number[];
     }[];
-    cast: { who: string; role: string }[];
   };
   toolkit: {
     tag: string;
     title: string;
     lead: string;
     listLabel: string;
-    /** sym: símbolo de duas letras, no estilo da tabela periódica. detail: o modelo (ou o papel) que acompanha a ferramenta. */
-    items: { sym: string; name: string; detail: string }[];
+    /**
+     * sym: símbolo de duas letras, no estilo da tabela periódica. detail: o modelo (ou o papel) que acompanha a ferramenta.
+     * logo: o logotipo oficial (src/assets/tools, tirados do repositório do T3 Code); wide: logo mais largo que alto.
+     */
+    items: { sym: string; name: string; detail: string; logo: string; wide?: boolean }[];
   };
   principles: {
     tag: string;
@@ -159,7 +161,7 @@ export const site: SiteContent = {
     titleLine2: "Depois, construo a solução.",
     lead:
       "Sou Gabriel. Coordeno a operação digital de uma distribuidora e desenvolvo, com IA, as ferramentas que a operação usa todo dia: " +
-      "painéis, extensões, automações e previsões. Abaixo estão os sistemas que construí para a expedição da Hope, com as telas reais rodando no seu navegador.",
+      "painéis, extensões, automações e previsões. Abaixo estão os sistemas que construí para a operação da Hope, com as telas reais rodando no seu navegador.",
     primary: { label: "Ver os projetos", href: "#trabalho" },
     secondary: { label: "Sobre mim", href: "#sobre" },
   },
@@ -180,22 +182,10 @@ export const site: SiteContent = {
       { when: "4+ anos", what: "Operações de e-commerce", text: "Expedição, marketplaces e processos. Hoje coordeno a operação digital de uma distribuidora." },
       { when: "Agora", what: "Ferramentas com IA", text: "Painéis, extensões e automações em uso diário, construídos com agentes de IA." },
     ],
-    toolsLabel: "Ferramentas do dia a dia",
-    tools: [
-      { name: "T3 Code", use: "orquestração de agentes de IA" },
-      { name: "Claude Code", use: "desenvolvimento com agentes" },
-      { name: "Codex", use: "desenvolvimento com agentes, com o Astra 6.3" },
-      { name: "Antigravity", use: "desenvolvimento e revisão" },
-      { name: "Gemini e Deepseek", use: "revisão cruzada entre modelos" },
-      { name: "Grok", use: "pesquisa e apoio" },
-      { name: "n8n", use: "automações e integrações" },
-      { name: "Supabase", use: "banco, login e permissões" },
-      { name: "React e TypeScript", use: "painéis e interfaces" },
-    ],
     education: {
       label: "Formação",
       title: "Bacharelado em Tecnologia da Informação · UNIVESP",
-      text: "Cursando o 3º semestre.",
+      text: "Cursando o 4º semestre.",
     },
   },
 
@@ -228,7 +218,7 @@ export const site: SiteContent = {
         n: "02",
         label: "Captura",
         title: "A bancada e a Shopee alimentam o banco.",
-        text: "A extensão roda no PC de cada bancada e grava cada bipagem. A fila do dia, a carteira e as devoluções vêm da API oficial da Shopee, lidas por um serviço próprio. Até 8 de dezembro de 2026, quem lia a fila era o coletor, pela tela do ERP.",
+        text: "A extensão roda no PC de cada bancada e grava cada bipagem. A fila do dia, a carteira e as devoluções vêm da API oficial da Shopee, lidas sozinhas pelo Gateway Shopee, um serviço próprio. Até 8 de dezembro de 2026, a fila vinha de um raspador manual, que lia a tela do ERP uma vez por manhã.",
         bullets: [
           "Extensão: bipagem em pedidos_separados, entradas e saídas em logs_acesso; lê a meta global a cada 60 s.",
           "Gateway Shopee (Node, Fly.io, IP fixo em São Paulo): fila a cada 5 min; carteira, renda, taxas e devoluções a cada 30 min. Grava no schema shopee, que só ele enxerga.",
@@ -294,7 +284,6 @@ export const site: SiteContent = {
     stepsLabel: "Etapas do processo de desenvolvimento",
     exampleLabel: "Na Plataforma Hope",
     siteLabel: "Neste portfólio",
-    castLabel: "Quem fez este site",
     role: {
       label: "Meu papel",
       text:
@@ -306,7 +295,8 @@ export const site: SiteContent = {
       label: "Orquestração de agentes",
       text:
         "Para coordenar modelos de fornecedores diferentes, uso o T3 Code, um painel de código aberto que controla vários agentes de programação num lugar só. " +
-        "Cada frente roda numa conversa própria, numa cópia isolada do projeto, e dá para trocar de modelo no meio da tarefa: o Claude escreve, o Gemini revisa e o Deepseek confere. " +
+        "Cada frente roda numa conversa própria, numa cópia isolada do projeto, e dá para trocar de modelo no meio da tarefa. " +
+        "Utilizo modelos SOTA específicos para cada projeto, orquestrando para modelos mais rápidos, com melhor custo-benefício. " +
         "Eu acompanho as frentes em paralelo e reviso cada alteração antes de ela entrar no projeto.",
       linkLabel: "Conhecer o T3 Code",
       href: "https://github.com/pingdotgg/t3code",
@@ -319,9 +309,8 @@ export const site: SiteContent = {
         title: "Antes de qualquer agente começar, eu e o orquestrador estruturamos o projeto.",
         text: "Eu entrego todo o contexto: o problema, o que eu preciso e como deve ser. O orquestrador transforma isso na documentação do projeto (tipos, pastas, o que cada frente pode tocar e o que só muda com ele) e cuida do resto. Um agente que precisa de uma dependência nova pede, não adiciona.",
         example:
-          "Arquivos de documentação que só mudam com o orquestrador; ESLint barrando acesso ao banco fora de três pastas; um CLAUDE.md por projeto com as decisões já tomadas, para ninguém repetir a discussão.",
+          "Arquivos de documentação que só mudam com o orquestrador; ESLint barrando acesso ao banco fora das pastas de dados; um CLAUDE.md por projeto com as decisões já tomadas, para ninguém repetir a discussão.",
         site: "Eu passei o contexto e o que o site precisava mostrar; um modelo orquestrador (Claude Opus) escreveu a documentação do projeto e dividiu o trabalho: um sistema por frente, cada um numa pasta própria.",
-        cast: [0, 4],
       },
       {
         n: "02",
@@ -332,7 +321,6 @@ export const site: SiteContent = {
         example:
           "Trechos de segurança do Hope SaaS foram feitos por um agente dedicado, identificados como acréscimos no código, enquanto outras frentes seguiam.",
         site: "Agentes (Claude Sonnet) construíram cada sistema do portfólio em paralelo, cada um só dentro da própria pasta.",
-        cast: [1],
       },
       {
         n: "03",
@@ -342,7 +330,6 @@ export const site: SiteContent = {
         text: "A revisão independente acha o que o autor não vê. Cada ponto encontrado é tratado ou justificado por escrito.",
         example: "Uma revisão independente do Hope SaaS encontrou 25 pontos; todos foram tratados.",
         site: "Um revisor de outro fornecedor (Gemini) revisou cada entrega antes de ela entrar no site.",
-        cast: [2],
       },
       {
         n: "04",
@@ -351,9 +338,8 @@ export const site: SiteContent = {
         title: "Funciona quando um teste ou uma conferência diz que funciona.",
         text: "Testes automatizados, conferências contra o projeto Supabase de teste e testes de ponta a ponta com Chrome headless. Produção é só leitura; escrita e migrations só no projeto de teste.",
         example:
-          "Mais de 500 testes automatizados; 44 conferências de RLS e 75 de pareamento por perfil; testes de ponta a ponta com 42 e 32 conferências; paridade com o código antigo em ~4.500 SKUs.",
+          "Mais de 1.100 testes automatizados; 44 conferências de RLS e 75 de pareamento por perfil; testes de ponta a ponta com 42 e 32 conferências; paridade com o código antigo em ~4.500 SKUs.",
         site: "Cada agente checou tipos e abriu a própria seção no Chrome em 1440 e 390 px de largura, olhando captura de tela e console.",
-        cast: [1],
       },
       {
         n: "05",
@@ -364,36 +350,28 @@ export const site: SiteContent = {
         example:
           "Arquivos .env fora do repositório; URL e chave de produção nunca em resposta, log ou documento; o corte da arquitetura inicial escrito com rollback no próprio SQL.",
         site: "Uma revisão final fechou o projeto: texto contra o briefing, conteúdo proibido e consistência entre as seções.",
-        cast: [3],
       },
-    ],
-    cast: [
-      { who: "Claude Opus", role: "Orquestrador: documentação do projeto e divisão do trabalho" },
-      { who: "Claude Sonnet", role: "Agentes: um sistema por frente, em paralelo" },
-      { who: "Gemini", role: "Revisor de outro fornecedor, por entrega" },
-      { who: "Gabriel + Claude Fable", role: "Revisão final" },
-      { who: "Gabriel", role: "Produto e arquitetura: o problema, as regras de negócio, os critérios de teste e a aprovação de cada entrega" },
     ],
   },
 
   toolkit: {
     tag: "Ferramentas",
     title: "Minha bancada.",
-    lead: "Os agentes com que construo cada sistema, e o modelo que roda em cada um. O T3 Code coordena os outros.",
+    lead: "Os agentes com que construo cada sistema, com o modelo ou o papel de cada um. O T3 Code coordena os outros.",
     listLabel: "Ferramentas de IA que uso",
     items: [
-      { sym: "T3", name: "T3 Code", detail: "orquestração" },
-      { sym: "Ag", name: "Antigravity", detail: "Neon e Carbon" },
-      { sym: "Cx", name: "Codex", detail: "Astra 6.3" },
-      { sym: "Cc", name: "Claude Code", detail: "Opus 5.5" },
-      { sym: "Gk", name: "Grok Bot", detail: "pesquisa e apoio" },
+      { sym: "T3", name: "T3 Code", detail: "orquestração", logo: t3CodeLogo, wide: true },
+      { sym: "Ag", name: "Antigravity", detail: "Neon e Carbon", logo: antigravityLogo },
+      { sym: "Cx", name: "Codex", detail: "Astra 6.3", logo: codexLogo },
+      { sym: "Cc", name: "Claude Code", detail: "Opus 5.5", logo: claudeCodeLogo },
+      { sym: "Gk", name: "Grok Bot", detail: "pesquisa e apoio", logo: grokBotLogo },
     ],
   },
 
   principles: {
     tag: "Princípios",
     title: "Como eu decido.",
-    lead: "Regras que aprendi na prática e que se repetem nos cinco projetos. Cada uma traz o projeto de onde saiu.",
+    lead: "Regras que aprendi na prática e que se repetem nos projetos. Cada uma traz o projeto de onde saiu.",
     items: [
       {
         n: "01",
@@ -404,14 +382,14 @@ export const site: SiteContent = {
       {
         n: "02",
         title: "Duas fontes independentes antes de confiar num número.",
-        text: "O capturado contra o total do rodapé; a fila contra o que foi bipado. A pergunta fixa: como eu saberia se este número estivesse errado?",
-        origin: ["Motor de previsão", "Coletor de fila"],
+        text: "A fila da API contra a fila raspada e contra o que foi bipado; a renda contra a Minha Renda, pedido a pedido. A pergunta fixa: como eu saberia se este número estivesse errado?",
+        origin: ["Motor de previsão", "Gateway Shopee"],
       },
       {
         n: "03",
         title: "Falhar visível em vez de silencioso.",
-        text: "Raspagem incompleta é gravada como incompleta, sub-aba errada aborta, janela coberta para e registra o motivo, leitura truncada recusa gravar a previsão.",
-        origin: ["Coletor de fila"],
+        text: "No raspador manual, leitura incompleta era gravada como incompleta e leitura truncada recusava gravar a previsão. No gateway, a recusa da Shopee volta com a frase dela, cada erro vira um evento no histórico e a fila sem leitura há mais de 15 minutos vira aviso vermelho.",
+        origin: ["Gateway Shopee"],
       },
       {
         n: "04",
@@ -422,8 +400,8 @@ export const site: SiteContent = {
       {
         n: "05",
         title: "Transição sem parar a operação.",
-        text: "Versão com fallback, coletor pareado primeiro, uma bancada por um dia inteiro, corte fora do expediente e rollback escrito no próprio SQL do corte.",
-        origin: ["Extensão das bancadas", "Coletor de fila", "Hope SaaS"],
+        text: "Versão com fallback, uma bancada por um dia inteiro, o gateway gravando a previsão à sombra ao lado do raspador antes da virada, corte fora do expediente e rollback escrito no próprio SQL do corte.",
+        origin: ["Extensão das bancadas", "Gateway Shopee", "Hope SaaS"],
       },
       {
         n: "06",
@@ -491,7 +469,7 @@ export const site: SiteContent = {
         {
           state: "Em uso na operação",
           tone: "run",
-          text: "Quatro dos cinco sistemas estão em produção. O Hope SaaS está no ar desde novembro de 2026, com permissões, MFA e auditoria no banco de produção, e lê as bipagens das bancadas e a fila da Shopee. O coletor cumpriu o papel até 8 de dezembro, quando a fila passou a vir da API oficial da Shopee.",
+          text: "Os cinco sistemas estão em produção. O Hope SaaS está no ar desde novembro de 2026, com permissões, MFA e auditoria no banco de produção. O Gateway Shopee lê a API oficial desde 18 de novembro e, desde 8 de dezembro, também a fila da previsão, no lugar do raspador manual. O gerador de etiquetas roda como módulo do painel desde 14 de novembro.",
         },
         {
           state: "Em transição",

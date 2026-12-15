@@ -27,9 +27,11 @@ const project: Project = {
   modules: [
     {
       name: "Expedição",
-      text: "O dia ao vivo: o que falta sair, o ritmo de cada operador contra a meta e a hora em que a fila acaba. A fila vem direto da API da Shopee, a cada 5 minutos.",
+      text: "O dia ao vivo: o que falta sair, o ritmo de cada operador contra a meta e a hora em que a fila acaba. Cada devolução fica ligada a quem separou o pedido, com prazo para contestar.",
       areas: [
         { label: "Visão Geral", screen: "visao-geral" },
+        { label: "Devoluções", screen: "devolucoes" },
+        { label: "Desempenho", screen: "desempenho" },
         { label: "Operadores" },
         { label: "Busca de pedido" },
         { label: "Previsão" },
@@ -37,14 +39,6 @@ const project: Project = {
         { label: "Relatórios" },
         { label: "Metas" },
         { label: "Modo TV", screen: "modo-tv" },
-      ],
-    },
-    {
-      name: "Devoluções e desempenho",
-      text: "Dentro da Expedição: cada devolução chega com o motivo e fica ligada a quem separou o pedido, com prazo para contestar. Os erros por operador entram no feedback da semana.",
-      areas: [
-        { label: "Devoluções", screen: "devolucoes" },
-        { label: "Desempenho", screen: "desempenho" },
       ],
     },
     {
@@ -61,10 +55,14 @@ const project: Project = {
       ],
     },
     {
+      name: "Etiquetas",
+      text: "As etiquetas de cada volume dos pedidos B2B, a partir do PDF da nota fiscal, e um Modo Livre para o resto. Está no card 05, com a demonstração.",
+      areas: [{ label: "Por nota fiscal" }, { label: "Modo Livre" }],
+    },
+    {
       name: "Base da plataforma",
-      text: "Um login para todos os módulos, com MFA, perfil por módulo e histórico de quem mudou o quê. O gerador de etiquetas (card 05) também virou módulo.",
+      text: "Um login para todos os módulos, com MFA, perfil por módulo e histórico de quem mudou o quê.",
       areas: [
-        { label: "Etiquetas" },
         { label: "Usuários e perfis" },
         { label: "Histórico de alterações" },
         { label: "Dispositivos pareados" },
@@ -75,7 +73,7 @@ const project: Project = {
   modulesNote: "Próximo módulo: clientes e representantes, num mapa com os dados do Omie.",
   context: [
     "A operação expede de 700 a 1.500 pedidos por dia útil, quase todos da Shopee, em duas lojas. O Hope SaaS começou como o painel da liderança da expedição e virou a plataforma da empresa: cada ferramenta nova entra como módulo, com o mesmo login, as mesmas permissões e a mesma auditoria.",
-    "Expedição: pedidos separados, ritmo de cada operador contra a meta, previsão de término e o Modo TV do galpão. Desde dezembro de 2026, a fila do dia vem da API oficial da Shopee, a cada 5 minutos, e não mais da leitura de tela do ERP. A troca veio de uma medição: em 14 dias úteis, um em cada quatro pedidos bipados nunca tinha aparecido na fila lida da tela.",
+    "Expedição: pedidos separados, ritmo de cada operador contra a meta, previsão de término e o Modo TV do galpão. Desde dezembro de 2026, a fila do dia vem da API oficial da Shopee pelo Gateway (card 03), a cada 5 minutos, e não mais de um raspador manual que lia a tela do ERP. A troca veio de uma medição: em 14 dias úteis, um em cada quatro pedidos bipados nunca tinha aparecido na fila raspada.",
     "Devoluções e desempenho: devolução é onde a loja mais perde dinheiro, quase sempre por erro de separação, como quantidade errada, item trocado ou embalagem fraca. O painel busca cada devolução na Shopee, acha pelo rastreio a bipagem que a originou (operador, bancada e hora) e coloca o caso numa fila com prazo, para contestar antes que a Shopee decida sozinha. Os erros por operador vão para a tela de Desempenho, usada no feedback da semana.",
     "Conciliação Shopee: o extrato da carteira traz lançamentos genéricos, como \"Ajuste do Shopee Acelera\", e só em quatro dias de outubro foram 615 saídas. O módulo lê carteira, renda por pedido e adiantamentos pela API, explica cada lançamento e refaz a taxa de cada pedido com a regra da Shopee. Toda segunda, a diretoria abre o painel e vê a semana anterior fechada.",
     "Estado atual: em produção desde novembro de 2026, com mais de 40 migrações no banco e 1.150 testes automatizados no painel. Convive com o painel antigo enquanto as máquinas do galpão passam para a credencial própria. A demonstração ao lado roda inteira no seu navegador, com dados fictícios gerados na hora.",
@@ -95,7 +93,7 @@ const project: Project = {
     },
     {
       title: "Uma porta só para a Shopee",
-      text: "Só um serviço fala com a API da Shopee. Ele roda num servidor com IP fixo em São Paulo, porque a Shopee só aceita endereços declarados, guarda os tokens cifrados e grava no banco por funções próprias. O painel nunca vê um token.",
+      text: "Só o Gateway Shopee (card 03) fala com a API da Shopee. Ele roda num servidor com IP fixo em São Paulo, porque a Shopee pode exigir endereços declarados, guarda os tokens cifrados e grava no banco por funções próprias. O painel nunca vê um token.",
     },
     {
       title: "Segurança no banco, não só na tela",
@@ -115,7 +113,7 @@ const project: Project = {
   arch: [
     "Tela não fala com o banco: só a pasta de dados de cada módulo usa o Supabase, e o lint barra o resto.",
     "Cada módulo declara as telas num lugar só; menu, paleta de comandos e permissões leem dali.",
-    "Um serviço próprio em Node (Fly.io, IP fixo) é a única porta para a API da Shopee: sincroniza fila, carteira, renda, taxas e devoluções, e roda o motor de previsão a cada 5 minutos.",
+    "O Gateway Shopee, um serviço próprio em Node (Fly.io, IP fixo), é a única porta para a API da Shopee: sincroniza fila, carteira, renda, taxas e devoluções, e roda o motor de previsão a cada 5 minutos.",
     "O banco aplica RLS por perfil e por módulo e exige MFA; toda alteração gera auditoria.",
     "Uma variável de ambiente troca a fonte: dados de demonstração (esta página) ou dados reais.",
   ],

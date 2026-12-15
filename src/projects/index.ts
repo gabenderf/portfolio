@@ -6,7 +6,7 @@
 import type { Project } from "./types";
 import hopeSaas from "./hope-saas";
 import bancada from "./bancada";
-import coletor from "./coletor";
+import gateway from "./gateway";
 import previsao from "./previsao";
 import etiquetas from "./etiquetas";
 // Exemplo mínimo do contrato (2 telas). Compila sempre; descomente a linha abaixo e a entrada no array para exibir.
@@ -15,7 +15,7 @@ import etiquetas from "./etiquetas";
 export const projects: Project[] = [
   hopeSaas,
   bancada,
-  coletor,
+  gateway,
   previsao,
   etiquetas,
   // exemplo,

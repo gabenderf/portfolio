@@ -43,16 +43,16 @@ export function SimuladorScreen({ go }: ScreenProps) {
 
   let status: { tom: "ok" | "wait" | "bad"; texto: string };
   if (term === null) {
-    status = { tom: "bad", texto: `Não fecha no turno: sobram ${fmt.int(Math.round(prev.p50.sobra))} pedidos obrigatórios às 17:40.` };
+    status = { tom: "bad", texto: `Não fecha no turno: sobram ${fmt.int(Math.round(prev.p50.sobra))} pedidos obrigatórios às ${hhmm(FIM_TURNO)}.` };
   } else if (prev.emRisco) {
     status = {
       tom: "wait",
-      texto: `Em risco: término ${hhmm(term)}, depois do fim do turno. O motor ainda devolve fecha = true, porque o laço inclui o passo das 17:40 e o crédito vai para o fim do passo.`,
+      texto: `Em risco: término ${hhmm(term)}, depois do fim do turno. O motor ainda devolve fecha = true, porque o laço inclui o passo das ${hhmm(FIM_TURNO)} e o crédito vai para o fim do passo.`,
     };
   } else {
     status = {
       tom: "ok",
-      texto: `Fecha até 17:40, com ${folga(FIM_TURNO - term)} de folga e ${fmt.dec(prev.p50.ociosasHorasPessoa)} h-pessoa de capacidade ociosa.`,
+      texto: `Fecha até ${hhmm(FIM_TURNO)}, com ${folga(FIM_TURNO - term)} de folga e ${fmt.dec(prev.p50.ociosasHorasPessoa)} h-pessoa de capacidade ociosa.`,
     };
   }
 

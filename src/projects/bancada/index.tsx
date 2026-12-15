@@ -56,7 +56,7 @@ const project: Project = {
   arch: [
     "O content script observa a tabela de checkout e lê rastreio, pedido, SKU e total.",
     "O service worker grava a bipagem no banco, sem duplicar.",
-    "Cada máquina tem credencial própria, pareada por código no Hope SaaS.",
+    "Cada máquina passa a ter credencial própria, pareada por código no Hope SaaS, uma por vez.",
     "O painel da liderança lê os mesmos registros para ranking, relatórios e previsão.",
   ],
   repo: "https://github.com/gabenderf/upseller-extension-demo",

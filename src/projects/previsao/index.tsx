@@ -28,7 +28,7 @@ const project: Project = {
   context: [
     "A pergunta da liderança é simples: a que horas a fila obrigatória acaba, e isso acontece antes do fim do turno? Se sobra capacidade, dá para liberar gente para outro setor. O UpSeller não responde nenhuma das duas.",
     "É difícil porque a fila não é um número parado. Pedidos continuam chegando ao longo da manhã, o pago até 13h precisa sair no mesmo dia, e a terça acumula domingo e segunda (cerca de 1.348 pedidos, o dobro de quarta, quinta e sexta). Dividir volume por capacidade erra justamente nos dias que importam, então o motor simula a fila passo a passo.",
-    "O motor roda em dois lugares, com a mesma função: o serviço que lê a fila da Shopee executa a cada 5 minutos e congela a meta na primeira rodada do turno (até 8 de dezembro de 2026, era o coletor que fazia isso), e o Hope SaaS recalcula a previsão viva nas abas Previsão e Planejamento. As duas primeiras telas ao lado são o painel real em modo demonstração; as outras duas são simulações feitas para explicar a lógica que o painel não mostra.",
+    "O motor roda em dois lugares, com a mesma função: o Gateway Shopee (card 03) executa a cada 5 minutos e congela a meta na primeira rodada do turno (até 8 de dezembro de 2026, um raspador manual fazia isso uma vez por manhã), e o Hope SaaS recalcula a previsão viva nas abas Previsão e Planejamento. As duas primeiras telas ao lado são o painel real em modo demonstração; as outras duas são simulações feitas para explicar a lógica que o painel não mostra.",
     "As regras vêm de medições em 15.000 pedidos reais (21/07 a 15/08/2026). O padrão de erro do projeto não foi exceção, foi número plausível e errado: por isso cada armadilha encontrada está documentada com o número que a revelou.",
   ],
   concepts: [
@@ -38,7 +38,7 @@ const project: Project = {
     },
     {
       title: "Função pura, copiada sem edição",
-      text: "O motor não usa relógio implícito, rede nem DOM: o instante entra por parâmetro. Sem build step, ele é distribuído por cópia de arquivo para o serviço da Shopee e para o painel (lógica idêntica, só o cabeçalho difere), como antes era para o coletor. Corrige-se apenas na fonte.",
+      text: "O motor não usa relógio implícito, rede nem DOM: o instante entra por parâmetro. Sem build step, ele é distribuído por cópia de arquivo para o Gateway Shopee e para o painel (lógica idêntica, só o cabeçalho difere), como antes era para o raspador. Corrige-se apenas na fonte.",
     },
     {
       title: "p50 publicado, p90 calculado",
@@ -63,11 +63,11 @@ const project: Project = {
     { label: "Passo da simulação", value: "5 min", sub: "a mesma função no servidor e no painel" },
   ],
   arch: [
-    "A fila vem da API oficial da Shopee a cada 5 minutos (até 08/12/2026, vinha do coletor, pela tela do UpSeller).",
+    "A fila vem da API oficial da Shopee, pelo Gateway, a cada 5 minutos (até 08/12/2026, vinha de um raspador manual que lia a tela do UpSeller).",
     "A carga do dia sai das datas de cada pedido na Shopee, cruzadas com a bipagem das bancadas pelo rastreio.",
     "Antes de gravar, uma conferência compara duas fontes; se a leitura está truncada ou inconsistente, não grava.",
     "O motor, função pura, simula a fila em passos de 5 minutos e devolve término, ritmo necessário e janelas ociosas.",
-    "Na primeira rodada do turno, o serviço congela a meta; as seguintes só atualizam a previsão viva.",
+    "Na primeira rodada do turno, o gateway congela a meta; as seguintes só atualizam a previsão viva.",
     "O painel recalcula a previsão viva com a mesma função e mostra a divergência entre a meta e a realidade.",
   ],
   repo: "https://github.com/gabenderf/previsao-expedicao-demo",

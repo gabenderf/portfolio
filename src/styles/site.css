@@ -811,21 +811,6 @@ main {
 .how-case--site { border-color: rgba(96, 165, 250, 0.3); background: rgba(9, 67, 160, 0.18); }
 .how-case--site p:last-child { color: var(--color-fg); }
 
-.how-cast { display: grid; gap: 0.6rem; }
-.how-cast__label { margin: 0; }
-.how-cast ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
-.how-cast__item {
-  display: grid; gap: 0.2rem; padding: 0.8rem 0.95rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-md);
-  background: rgba(22, 25, 32, 0.45);
-  opacity: 0.6;
-  transition: opacity var(--dur-hover) var(--ease-standard), border-color var(--dur-hover) var(--ease-standard), background var(--dur-hover) var(--ease-standard);
-}
-.how-cast__item strong { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
-.how-cast__item span { font-size: var(--fs-body-sm); color: var(--color-fg-muted); line-height: 1.35; }
-.how-cast__item[data-on] { opacity: 1; border-color: var(--c-accent-light); background: rgba(9, 67, 160, 0.3); }
-
 /* Princípios: origem */
 .principle h3 { line-height: 1.3; }
 .principle__origin { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -855,7 +840,6 @@ main {
 @media (max-width: 960px) {
   .how-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .how-flow > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .how-cast ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .status-note__list { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
@@ -864,7 +848,6 @@ main {
   .how-detail__cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) {
-  .how-cast ul { grid-template-columns: minmax(0, 1fr); }
   .how-step__short { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -894,7 +877,7 @@ main {
   padding-inline: var(--space-inset);
 }
 .about-copy { display: grid; gap: 1.25rem; align-content: start; }
-.about-edu, .about-tools {
+.about-edu {
   padding: 1.25rem 1.4rem; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: var(--radius-lg);
   background: rgba(22, 25, 32, 0.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
@@ -910,10 +893,6 @@ main {
 .about-timeline li:last-child::before { background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.2); }
 .about-timeline strong { font-weight: 600; color: var(--c-white, #fff); }
 .about-timeline p { margin: 0; font-size: 0.92rem; }
-.about-tools ul { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; }
-.about-tools li { display: grid; gap: 0.1rem; }
-.about-tools strong { font-weight: 600; font-size: 0.95rem; color: var(--c-white, #fff); }
-.about-tools span { font-size: 0.8rem; color: var(--c-muted, rgba(255, 255, 255, 0.6)); }
 @media (max-width: 960px) { .about-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Ferramentas: a bancada, no formato da tabela periódica ---------- */
@@ -958,7 +937,14 @@ main {
 .element > * { position: relative; z-index: 2; }
 .element:hover { --hover: 1; translate: 0 -3px; }
 
-.element__n { justify-self: start; font-family: var(--font-mono); font-size: var(--fs-micro); color: var(--color-fg-faint); }
+.element__top {
+  justify-self: stretch; display: flex; justify-content: space-between; align-items: baseline;
+  font-family: var(--font-mono); font-size: var(--fs-micro); line-height: 1;
+}
+.element__n { color: var(--color-fg-faint); }
+/* O símbolo do elemento fica no canto, como na tabela periódica; o centro é do logotipo. */
+.element__sym { letter-spacing: 0.04em; color: rgba(147, 197, 253, calc(0.55 + 0.45 * var(--glow))); }
+.element--lead .element__sym { color: var(--c-accent-bright); }
 .element__core {
   display: grid; place-items: center;
   width: clamp(3.4rem, 6vw, 4.6rem); aspect-ratio: 1; margin-block: 0.35rem;
@@ -976,13 +962,15 @@ main {
   background: var(--c-accent-bright);
   box-shadow: 0 0 calc(4px + 8px * var(--glow)) 1px var(--c-accent-light);
 }
-.element__sym {
-  font-family: var(--font-display); font-weight: 500;
-  font-size: clamp(1.55rem, 2.6vw, 2.25rem); letter-spacing: -0.04em; line-height: 1;
-  color: var(--c-white);
-  text-shadow: 0 0 calc(18px * var(--glow)) rgba(96, 165, 250, calc(0.75 * var(--glow)));
+/* Logotipo: em repouso, apagado e sem cor; quando o elemento acende, ganha a cor da marca, cresce um pouco e brilha. */
+.element__logo {
+  width: 44%; height: 44%; object-fit: contain;
+  opacity: calc(0.72 + 0.28 * var(--glow));
+  filter: grayscale(calc(1 - var(--glow))) brightness(calc(1.35 - 0.35 * var(--glow)))
+    drop-shadow(0 0 calc(10px * var(--glow)) rgba(96, 165, 250, calc(0.55 * var(--glow))));
+  scale: calc(1 + 0.08 * var(--glow));
 }
-.element--lead .element__sym { color: var(--c-accent-bright); }
+.element__logo--wide { width: 54%; }
 .element__name { margin-top: 0.3rem; font-weight: 600; font-size: 0.86rem; line-height: 1.25; color: var(--c-white); }
 .element__detail {
   margin-top: 0.2rem; font-family: var(--font-mono); font-size: var(--fs-micro); line-height: 1.35;

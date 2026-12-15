@@ -1,14 +1,14 @@
 /**
  * Motor de previsão (versão didática). Funções puras: sem relógio, rede ou DOM.
  * Reproduz as fórmulas do motor real (previsao.js): simulação em passos de 5 min,
- * crédito no FIM do passo, laço que inclui o passo das 17:40.
+ * crédito no FIM do passo, laço que inclui o passo do fim do turno (17:00 desde 14/12/2026; antes, 17:40).
  * Todos os horários são minutos desde 00:00.
  */
 
 export const PASSO = 5;
 export const INICIO_TURNO = 7 * 60 + 40;
 export const INICIO_PRODUCAO = 8 * 60 + 30;
-export const FIM_TURNO = 17 * 60 + 40;
+export const FIM_TURNO = 17 * 60;
 export const PISO_RITMO = 35;
 export const FATOR_PESSIMISTA = 0.75;
 const EPS = 0.0001;
@@ -97,7 +97,7 @@ export interface Previsao {
   ritmoParaZerarTudo: number;
   /** o obrigatório fecha dentro do laço do turno */
   fecha: boolean;
-  /** termina depois das 17:40 (borda do último passo: 17:45 com fecha = true) */
+  /** termina depois do fim do turno (borda do último passo: 17:05 com fecha = true) */
   emRisco: boolean;
   /** distribuição das chegadas projetadas, por passo */
   chegadasPorPasso: Map<number, number>;

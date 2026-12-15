@@ -1,0 +1,160 @@
+/* ==========================================================================
+   Gateway Shopee: ilustrações (escopo .gw). O fluxo reaproveita as classes do
+   "Fluxo da plataforma" (.arch-node, .arch-wire, .arch-pulse-wire).
+   ========================================================================== */
+.gw {
+  height: 100%; overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 0.85em;
+  padding: 0.9em 1em 1.1em;
+  background: #0c0e14; color: #ebe8ef;
+  font-family: var(--font-sans);
+  font-size: clamp(10.5px, 2.3cqi, 13px); line-height: 1.4;
+}
+.gw > * { flex: 0 0 auto; }
+.gw button:focus-visible { outline: 2px solid var(--c-accent-bright); outline-offset: 2px; }
+
+/* Cabeçalho: relógio e botão */
+.gw__head { display: flex; justify-content: space-between; align-items: center; gap: 0.75em; }
+.gw__clock { display: flex; align-items: baseline; gap: 0.6em; flex-wrap: wrap; }
+.gw__label {
+  font-family: var(--font-mono); font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase;
+  color: rgb(255 255 255 / 0.5);
+}
+.gw__clock strong {
+  font-family: var(--font-mono); font-size: 1.4em; font-weight: 600; color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.gw__turno {
+  font-family: var(--font-mono); font-size: 0.76em; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #2fbf71; padding: 0.12em 0.55em; border: 1px solid rgb(47 191 113 / 0.4); border-radius: 99px;
+}
+.gw__turno--fora { color: #f5a524; border-color: rgb(245 165 36 / 0.45); }
+.gw__btn {
+  font: inherit; font-family: var(--font-mono); font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 0.35em 0.75em; border-radius: 6px; cursor: pointer;
+  color: rgb(255 255 255 / 0.7); background: rgb(255 255 255 / 0.03); border: 1px solid rgb(255 255 255 / 0.14);
+  transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
+}
+.gw__btn:hover { color: #fff; border-color: rgb(255 255 255 / 0.3); background: rgb(255 255 255 / 0.08); }
+
+/* Fluxo */
+.gw__diagram { display: grid; gap: 0.45em; }
+.gw-flow { width: 100%; height: auto; display: block; overflow: visible; }
+.gw-flow--wide { max-width: 42rem; margin-inline: auto; }
+.gw-flow--tall { display: none; max-width: 19rem; margin-inline: auto; }
+.gw-flow__note { font-family: var(--font-mono); font-size: 9px; fill: rgb(255 255 255 / 0.5); letter-spacing: 0.02em; }
+.gw .gw-pulse--back {
+  stroke: #f5a524; filter: drop-shadow(0 0 6px rgb(245 165 36 / 0.6));
+  animation-duration: 4.4s;
+}
+.gw .gw-node--live { animation: gw-respira 2.8s ease-in-out infinite; }
+@keyframes gw-respira {
+  0%, 100% { filter: drop-shadow(0 0 0 rgb(47 191 113 / 0)); }
+  50% { filter: drop-shadow(0 0 7px rgb(47 191 113 / 0.55)); }
+}
+.gw--parado .arch-pulse-wire, .gw--parado .gw-node--live { animation-play-state: paused; }
+
+.gw__legend {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em 1.1em;
+  font-family: var(--font-mono); font-size: 0.76em; color: rgb(255 255 255 / 0.6);
+}
+.gw__dot { display: inline-block; width: 1.4em; height: 2px; border-radius: 2px; vertical-align: middle; margin-right: 0.4em; }
+.gw__dot--in { background: #60a5fa; box-shadow: 0 0 6px #3b82f6; }
+.gw__dot--back { background: #f5a524; box-shadow: 0 0 6px rgb(245 165 36 / 0.7); }
+
+/* Rodadas e eventos */
+.gw__cols { display: grid; gap: 0.6em; }
+.gw__rounds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35em; }
+.gw__rounds li {
+  padding: 0.28em 0.65em; border-radius: 99px; border: 1px solid rgb(255 255 255 / 0.12);
+  font-size: 0.9em; color: rgb(255 255 255 / 0.55); background: rgb(255 255 255 / 0.02);
+  transition: background 0.35s, border-color 0.35s, color 0.35s, box-shadow 0.35s;
+}
+.gw__rounds li.is-on {
+  background: rgb(37 99 235 / 0.2); border-color: rgb(96 165 250 / 0.6); color: #fff;
+  box-shadow: 0 0 10px rgb(59 130 246 / 0.35);
+}
+.gw__when {
+  font-family: var(--font-mono); font-size: 0.86em; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #93c5fd; margin-right: 0.2em;
+}
+.gw__log {
+  list-style: none; margin: 0; padding: 0.5em 0.65em; display: grid; gap: 0.3em; align-content: start;
+  min-height: calc(3 * 1.4em + 2 * 0.3em + 1em); border: 1px solid rgb(255 255 255 / 0.1); border-radius: 0.5em; background: rgb(255 255 255 / 0.025);
+  font-family: var(--font-mono); font-size: 0.82em;
+}
+.gw__log--5 { min-height: calc(5 * 1.4em + 4 * 0.3em + 1em); }
+.gw__ev { display: grid; grid-template-columns: 3.6em minmax(0, 1fr); gap: 0.4em; color: rgb(255 255 255 / 0.6); }
+.gw__ev:first-child { color: #fff; animation: gw-entra 0.4s ease; }
+.gw__ev--fila .gw__ev-h { color: #60a5fa; }
+.gw__ev--fin .gw__ev-h { color: #2fbf71; }
+.gw__ev--aviso .gw__ev-h { color: #f5a524; }
+@keyframes gw-entra { from { opacity: 0; translate: 0 -0.3em; } to { opacity: 1; translate: 0 0; } }
+
+/* Antes e agora */
+.gw__seg {
+  align-self: flex-start; display: inline-flex; flex-wrap: wrap; gap: 0.2em; padding: 0.2em;
+  border: 1px solid rgb(255 255 255 / 0.12); border-radius: 99px; background: rgb(255 255 255 / 0.03);
+}
+.gw__seg button {
+  font: inherit; font-family: var(--font-mono); font-size: 0.8em; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 0.45em 0.95em; border: 0; border-radius: 99px; cursor: pointer;
+  color: rgb(255 255 255 / 0.6); background: transparent;
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+.gw__seg button:hover { color: #fff; }
+.gw__seg button.is-on { color: #fff; background: rgb(37 99 235 / 0.85); }
+
+.gw__day { margin: 0; display: grid; gap: 0.45em; }
+.gw__day svg { width: 100%; height: auto; display: block; overflow: visible; }
+.gw-day__zone { fill: rgb(255 255 255 / 0.03); stroke: rgb(255 255 255 / 0.12); stroke-dasharray: 3 3; }
+.gw-day__base { stroke: rgb(255 255 255 / 0.25); }
+.gw-day__hour { stroke: rgb(255 255 255 / 0.06); }
+.gw-day__axis { font-family: var(--font-mono); font-size: 9px; fill: rgb(255 255 255 / 0.5); }
+.gw-day__read line { stroke: #f5a524; stroke-width: 1.5; }
+.gw-day__read text { font-family: var(--font-mono); font-size: 9.5px; fill: #fbbf24; }
+.gw-day__read--auto line { stroke: #2fbf71; stroke-width: 1; opacity: 0.75; }
+.gw-day__read--auto text { fill: #4ade80; }
+.gw-day__read--auto .gw-day__scan {
+  stroke: #4ade80; stroke-width: 1.5; opacity: 1; filter: drop-shadow(0 0 4px rgb(74 222 128 / 0.8));
+  animation: gw-varre 6s linear infinite;
+}
+@keyframes gw-varre { from { transform: translateX(0); } to { transform: translateX(418px); } }
+.gw-day__pt { fill: transparent; stroke: rgb(255 255 255 / 0.35); stroke-width: 1; transition: fill 0.35s ease, stroke 0.35s ease; }
+.gw-day__pt.is-visto { fill: #60a5fa; stroke: #60a5fa; }
+.gw-day__pt.is-tiktok { stroke: #f5a524; }
+
+.gw__pt {
+  display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; vertical-align: -0.05em; margin-right: 0.35em;
+  border: 1px solid rgb(255 255 255 / 0.45);
+}
+.gw__pt--visto { background: #60a5fa; border-color: #60a5fa; }
+.gw__pt--tiktok { border-color: #f5a524; }
+.gw__legend-note { color: rgb(255 255 255 / 0.4); }
+
+.gw__result {
+  display: flex; align-items: center; gap: 0.85em; padding: 0.6em 0.85em;
+  border: 1px solid rgb(255 255 255 / 0.1); border-radius: 0.6em; background: rgb(255 255 255 / 0.03);
+}
+.gw__result strong {
+  font-size: 2.1em; font-weight: 600; letter-spacing: -0.02em; line-height: 1; min-width: 3.4em;
+  font-variant-numeric: tabular-nums; color: #fbbf24;
+}
+.gw__result--agora strong { color: #4ade80; }
+.gw__result span { display: grid; gap: 0.15em; color: rgb(255 255 255 / 0.85); }
+.gw__result small { font-family: var(--font-mono); font-size: 0.78em; color: rgb(255 255 255 / 0.45); }
+.gw__facts { margin: 0; padding-left: 1.15em; display: grid; gap: 0.3em; color: rgb(255 255 255 / 0.75); }
+.gw__facts li::marker { color: #60a5fa; }
+
+/* Moldura estreita (celular): fluxo vertical, uma coluna */
+@container (max-width: 30rem) {
+  .gw-flow--wide { display: none; }
+  .gw-flow--tall { display: block; }
+  .gw { gap: 0.7em; }
+  .gw__label { display: none; }
+  .gw__result strong { min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw *, .gw *::before { animation: none !important; transition: none !important; }
+}
