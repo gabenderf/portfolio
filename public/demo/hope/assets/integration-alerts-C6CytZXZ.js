@@ -1,0 +1,1 @@
+var e=[`sincronizacao`,`token`,`autorizacao`];function t(t){return e.includes(t)}function n(e){return{rule:`integracao-shopee`,severity:e.kind===`autorizacao`&&e.level===`30`?`atencao`:`critico`,title:e.title,body:e.detail.slice(0,500),href:`/conciliacao`,dedupeKey:`integracao-shopee:${e.store}:${e.kind}:${e.level}:${e.id}`,cooldownMin:1440}}export{t as n,n as t};

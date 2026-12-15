@@ -32,6 +32,13 @@ export interface Project {
   lead: string;
   /** Antes, Depois e Resultado, em linguagem de negócio (aparece no card). */
   story?: { before: string; after: string; result: string };
+  /**
+   * Módulos do sistema (opcional): faixa larga embaixo do card, em linguagem de negócio.
+   * Área com `screen` vira botão que abre aquela aba da demonstração.
+   */
+  modules?: { name: string; text: string; areas: { label: string; screen?: string }[] }[];
+  /** Linha discreta depois dos módulos (ex.: o próximo módulo planejado). */
+  modulesNote?: string;
   context: string[];
   concepts: { title: string; text: string }[];
   stack: string[];

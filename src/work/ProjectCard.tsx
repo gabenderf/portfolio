@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Project } from "../projects/types";
 import { Btn } from "../chrome/Btn";
 import { Reveal } from "../chrome/useReveal";
@@ -20,6 +20,19 @@ export function ProjectCard({ project, stackIndex, onOpen }: Props) {
   const screen = project.screens.find((s) => s.id === screenId) ?? project.screens[0];
   const { viewRef, select } = useScreenSwitch(screen.id, setScreenId);
   const viewId = `view-${project.id}`;
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  /* Área clicada na faixa de módulos: troca a aba e traz a demonstração para a tela, se estiver fora dela. */
+  const openArea = (id: string) => {
+    select(id);
+    const el = stageRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.top > window.innerHeight * 0.6) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    }
+  };
 
   return (
     <Reveal
@@ -73,7 +86,7 @@ export function ProjectCard({ project, stackIndex, onOpen }: Props) {
           ) : null}
         </div>
       </div>
-      <div className="project__stage">
+      <div className="project__stage" ref={stageRef}>
         <ScreenTabs
           screens={project.screens}
           activeId={screen.id}
@@ -92,6 +105,44 @@ export function ProjectCard({ project, stackIndex, onOpen }: Props) {
           <ScreenHost project={project} screen={screen} inVisor={false} go={select} />
         </Frame>
       </div>
+      {project.modules ? (
+        <div className="project-modules">
+          <p className="project-modules__head">
+            <span className="t-label text-accent">Módulos</span>
+            <span className="project-modules__legend">
+              <span className="project-modules__dot" aria-hidden="true" /> abre na demonstração
+            </span>
+          </p>
+          <ul className="project-modules__list">
+            {project.modules.map((m) => (
+              <li key={m.name} className="project-module">
+                <strong className="project-module__name">{m.name}</strong>
+                <p className="project-module__text">{m.text}</p>
+                <ul className="project-module__areas" aria-label={`Telas de ${m.name}`}>
+                  {m.areas.map((a) => (
+                    <li key={a.label}>
+                      {a.screen ? (
+                        <button
+                          type="button"
+                          className="area area--live"
+                          aria-pressed={screen.id === a.screen}
+                          onClick={() => openArea(a.screen!)}
+                        >
+                          <span className="project-modules__dot" aria-hidden="true" />
+                          {a.label}
+                        </button>
+                      ) : (
+                        <span className="area">{a.label}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          {project.modulesNote ? <p className="project-modules__note">{project.modulesNote}</p> : null}
+        </div>
+      ) : null}
     </Reveal>
   );
 }

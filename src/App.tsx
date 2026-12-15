@@ -7,6 +7,7 @@ import { IconSprite } from "./chrome/Icons";
 import { Nav } from "./chrome/Nav";
 import { Principles } from "./chrome/Principles";
 import { ToastProvider } from "./chrome/Toast";
+import { Toolkit } from "./chrome/Toolkit";
 import { useSpotlight } from "./chrome/useSpotlight";
 import { WaveField } from "./chrome/WaveField";
 import { site } from "./content/site";
@@ -28,6 +29,7 @@ export function App() {
         <WorkSection />
         <Architecture />
         <HowIWork />
+        <Toolkit />
         <Principles />
       </main>
       <Contact />

@@ -10,7 +10,7 @@ export interface NavLinkItem {
   href: string;
 }
 
-export type FlowNodeId = "mkt" | "up" | "ext" | "col" | "db" | "motor" | "saas" | "tv";
+export type FlowNodeId = "mkt" | "up" | "ext" | "api" | "db" | "motor" | "saas" | "tv";
 
 export interface FlowNode {
   tag: string;
@@ -102,6 +102,14 @@ export interface SiteContent {
     }[];
     cast: { who: string; role: string }[];
   };
+  toolkit: {
+    tag: string;
+    title: string;
+    lead: string;
+    listLabel: string;
+    /** sym: símbolo de duas letras, no estilo da tabela periódica. detail: o modelo (ou o papel) que acompanha a ferramenta. */
+    items: { sym: string; name: string; detail: string }[];
+  };
   principles: {
     tag: string;
     title: string;
@@ -176,6 +184,7 @@ export const site: SiteContent = {
     tools: [
       { name: "T3 Code", use: "orquestração de agentes de IA" },
       { name: "Claude Code", use: "desenvolvimento com agentes" },
+      { name: "Codex", use: "desenvolvimento com agentes, com o Astra 6.3" },
       { name: "Antigravity", use: "desenvolvimento e revisão" },
       { name: "Gemini e Deepseek", use: "revisão cruzada entre modelos" },
       { name: "Grok", use: "pesquisa e apoio" },
@@ -194,7 +203,7 @@ export const site: SiteContent = {
     tag: "Projetos",
     title: "Cinco sistemas, uma operação.",
     lead:
-      "Construí a Plataforma Hope para a expedição de um e-commerce que envia de 700 a 1.500 pedidos por dia. " +
+      "Construí a Plataforma Hope para um e-commerce que envia de 700 a 1.500 pedidos por dia: da bancada de separação ao financeiro da Shopee. " +
       "As telas abaixo não são prints: são os próprios sistemas, em modo demonstração, com dados fictícios e sem conexão com o banco.",
   },
 
@@ -202,7 +211,7 @@ export const site: SiteContent = {
     tag: "A plataforma",
     title: "Do pedido no marketplace à tela da liderança.",
     lead:
-      "O UpSeller, ERP de terceiros, não tem relatório por operador nem previsão de término. A plataforma lê o que ele mostra, guarda no banco e calcula em cima. Cinco passos, na ordem em que o dado anda.",
+      "O UpSeller, ERP de terceiros, não tem relatório por operador nem previsão de término, e a Shopee não explica o que desconta. A plataforma junta a bipagem das bancadas com a API oficial da Shopee, guarda no banco e calcula em cima. Cinco passos, na ordem em que o dado anda.",
     stepsLabel: "Passos do fluxo da plataforma",
     steps: [
       {
@@ -218,11 +227,11 @@ export const site: SiteContent = {
       {
         n: "02",
         label: "Captura",
-        title: "Duas extensões leem o que a tela mostra.",
-        text: "A extensão roda no PC de cada bancada e grava cada bipagem. O coletor roda no PC da liderança, raspa a fila do dia e grava a falha em vez de escondê-la.",
+        title: "A bancada e a Shopee alimentam o banco.",
+        text: "A extensão roda no PC de cada bancada e grava cada bipagem. A fila do dia, a carteira e as devoluções vêm da API oficial da Shopee, lidas por um serviço próprio. Até 8 de dezembro de 2026, quem lia a fila era o coletor, pela tela do ERP.",
         bullets: [
           "Extensão: bipagem em pedidos_separados, entradas e saídas em logs_acesso; lê a meta global a cada 60 s.",
-          "Coletor: cabeçalho em fila_snapshots (ok, incompleto ou erro) e um pedido por linha em fila_snapshot_itens.",
+          "Gateway Shopee (Node, Fly.io, IP fixo em São Paulo): fila a cada 5 min; carteira, renda, taxas e devoluções a cada 30 min. Grava no schema shopee, que só ele enxerga.",
         ],
       },
       {
@@ -231,17 +240,17 @@ export const site: SiteContent = {
         title: "O Supabase impõe as regras.",
         text: "Postgres com RLS por perfil, Auth com MFA e Edge Functions. Bipagens e acessos são append-only: o banco recusa UPDATE e DELETE. Quem mudou o quê fica em auditoria, escrita por trigger.",
         bullets: [
-          "Views: fila_do_dia (denominador), fila_pendente (diferença de conjuntos contra o que foi bipado) e demanda_sku_dia.",
-          "Escrevem: extensão (bipagens, acessos), coletor (fila, previsão), SaaS (metas, equipe, usuários, dispositivos).",
+          "A carga do dia sai das datas de cada pedido na Shopee cruzadas com a bipagem; o painel lê por public.fila_api_dia, sem ver itens nem rastreio.",
+          "Escrevem: extensão (bipagens, acessos), gateway (fila, previsão, carteira, renda, devoluções), SaaS (metas, equipe, usuários, dispositivos, casos de devolução).",
         ],
       },
       {
         n: "04",
         label: "Motor",
         title: "A previsão é uma função pura, em três lugares.",
-        text: "Simulação de 5 em 5 minutos sobre a fila pendente. O coletor congela a meta do dia de manhã; o SaaS recalcula a previsão viva com o mesmo código. Calibrado com 15.000 pedidos reais.",
+        text: "Simulação de 5 em 5 minutos sobre a fila pendente. O gateway roda o motor depois de cada leitura da Shopee: congela a meta na primeira rodada do turno e atualiza a previsão viva. O SaaS usa o mesmo código nas telas de Previsão e Planejamento. Calibrado com 15.000 pedidos reais.",
         bullets: [
-          "Fonte única em previsao-expedicao; coletor e SaaS carregam cópias, sem build.",
+          "Fonte única em previsao-expedicao; gateway e SaaS carregam cópias, sem build.",
           "A meta publicada usa o p50 (revisado em 18/08/2026).",
         ],
       },
@@ -249,17 +258,17 @@ export const site: SiteContent = {
         n: "05",
         label: "Telas",
         title: "Hope SaaS e Modo TV leem do banco.",
-        text: "O Hope SaaS é o painel da liderança em React 19. O Modo TV é uma rota do próprio SaaS, aberta na TV do galpão com credencial de dispositivo pareada por código. As extensões leem de volta a meta global.",
+        text: "O Hope SaaS é a plataforma da empresa em React 19, com os módulos Expedição, Conciliação Shopee e Etiquetas num login só. O Modo TV é uma rota do próprio SaaS, aberta na TV do galpão com credencial de dispositivo pareada por código. As extensões leem de volta a meta global.",
         bullets: [
-          "O SaaS roda local; MFA, RLS, auditoria e pareamento foram conferidos de ponta a ponta no projeto Supabase de teste.",
-          "A produção ainda não foi migrada.",
+          "No ar desde novembro de 2026, com MFA, RLS por perfil e por módulo e auditoria no banco de produção.",
+          "Cada módulo novo entra com o mesmo login, as mesmas permissões e a mesma auditoria.",
         ],
       },
     ],
     pipeline: {
       title: "Fluxo da Plataforma Hope · quem escreve, quem lê",
       svgLabel:
-        "Diagrama: marketplaces alimentam o UpSeller; a extensão das bancadas e o coletor de fila gravam no Supabase; o motor de previsão calcula sobre o banco; Hope SaaS e Modo TV mostram o resultado.",
+        "Diagrama: marketplaces alimentam o UpSeller e a API oficial da Shopee; a extensão das bancadas e o gateway da Shopee gravam no Supabase; o motor de previsão calcula sobre o banco; Hope SaaS e Modo TV mostram o resultado.",
       pauseButton: "Pausar",
       playButton: "Reproduzir",
       pauseAria: "Pausar animação do fluxo de dados",
@@ -267,7 +276,7 @@ export const site: SiteContent = {
         mkt: { tag: "ORIGEM", lines: ["Marketplaces", "Shopee · TikTok"] },
         up: { tag: "TERCEIROS", lines: ["UpSeller", "ERP no Chrome"] },
         ext: { tag: "BANCADAS", lines: ["Extensão das", "bancadas"] },
-        col: { tag: "LIDERANÇA", lines: ["Coletor", "de fila"] },
+        api: { tag: "API OFICIAL", lines: ["Gateway", "Shopee"] },
         db: { tag: "SUPABASE", lines: ["Postgres + RLS", "Auth com MFA", "Edge Functions", "views da fila"] },
         motor: { tag: "MOTOR", lines: ["Previsão do dia", "passo de 5 min"] },
         saas: { tag: "TELA", lines: ["Hope SaaS", "painel React"] },
@@ -364,6 +373,20 @@ export const site: SiteContent = {
       { who: "Gemini", role: "Revisor de outro fornecedor, por entrega" },
       { who: "Gabriel + Claude Fable", role: "Revisão final" },
       { who: "Gabriel", role: "Produto e arquitetura: o problema, as regras de negócio, os critérios de teste e a aprovação de cada entrega" },
+    ],
+  },
+
+  toolkit: {
+    tag: "Ferramentas",
+    title: "Minha bancada.",
+    lead: "Os agentes com que construo cada sistema, e o modelo que roda em cada um. O T3 Code coordena os outros.",
+    listLabel: "Ferramentas de IA que uso",
+    items: [
+      { sym: "T3", name: "T3 Code", detail: "orquestração" },
+      { sym: "Ag", name: "Antigravity", detail: "Neon e Carbon" },
+      { sym: "Cx", name: "Codex", detail: "Astra 6.3" },
+      { sym: "Cc", name: "Claude Code", detail: "Opus 5.5" },
+      { sym: "Gk", name: "Grok Bot", detail: "pesquisa e apoio" },
     ],
   },
 
@@ -468,7 +491,7 @@ export const site: SiteContent = {
         {
           state: "Em uso na operação",
           tone: "run",
-          text: "Os cinco sistemas estão em produção na expedição. O Hope SaaS está no ar desde novembro de 2026, com permissões, MFA e auditoria no banco de produção, e lê as bipagens e as coletas de dados das extensões.",
+          text: "Quatro dos cinco sistemas estão em produção. O Hope SaaS está no ar desde novembro de 2026, com permissões, MFA e auditoria no banco de produção, e lê as bipagens das bancadas e a fila da Shopee. O coletor cumpriu o papel até 8 de dezembro, quando a fila passou a vir da API oficial da Shopee.",
         },
         {
           state: "Em transição",

@@ -26,6 +26,7 @@ const project: Project = {
     "Pedido B2B sai em vários volumes, e cada um precisa ir identificado: para quem vai, de qual nota é, qual volume da sequência e de qual lote. Montar isso à mão, volume por volume, era lento e deixava espaço para erro.",
     "O gerador lê a própria nota fiscal, no XML da NF-e ou no PDF da DANFE, e preenche destinatário, CNPJ, endereço, número da nota e quantidade de volumes. Depois gera uma etiqueta por volume, pronta para a impressora térmica.",
     "O que você vê ao lado é o sistema de verdade, em modo demonstração: já abre com uma nota de exemplo fictícia, e o cadastro de clientes fica só no seu navegador. Dá para trocar a quantidade de volumes, o tamanho da etiqueta ou carregar o XML de uma nota.",
+    "Hoje o gerador também é um módulo do Hope SaaS, com o mesmo login e as mesmas permissões do resto da plataforma.",
   ],
   concepts: [
     {

@@ -4,7 +4,7 @@ Site pessoal publicado em **[gabeand.ia.br](https://gabeand.ia.br)**.
 
 Mostra os sistemas que construí para a expedição de um e-commerce (Plataforma Hope), com as **telas reais** rodando no navegador em modo demonstração:
 
-- **Hope SaaS**: o painel da liderança. É o próprio app, compilado em modo demo (dados gerados no navegador, login sem senha, sem banco), em `public/demo/hope`.
+- **Hope SaaS**: a plataforma de gestão (Expedição, Conciliação Shopee e Etiquetas). É o próprio app, compilado em modo demo (dados gerados no navegador, login sem senha, sem banco), em `public/demo/hope`. O portfólio entra como administrador, o único perfil do demo com os três módulos.
 - **Extensão das bancadas** e **Coletor da fila**: o HTML e o CSS reais das extensões de Chrome, com um script de demonstração no lugar do service worker, em `public/demo/ext`.
 - **Motor de previsão**: um simulador interativo do motor (ele não tem tela própria no sistema real).
 - **Gerador de etiquetas B2B**: uma etiqueta de exemplo no leiaute real, com dados fictícios. O código está em [etiquetas-nf-demo](https://github.com/gabenderf/etiquetas-nf-demo).

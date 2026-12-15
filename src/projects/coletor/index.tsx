@@ -25,6 +25,7 @@ const project: Project = {
   context: [
     "Para saber a que horas a fila do dia acaba, é preciso saber o que está pendente. Essa informação só existe nas telas do ERP, sem exportação utilizável em tempo real. O coletor lê essas telas, guarda cada leitura no banco e roda o motor de previsão.",
     "A lista do ERP só mostra cerca de 20 pedidos por vez na tela. A maior parte do trabalho foi descobrir como uma leitura pode parecer saudável e estar errada, e fazer cada um desses casos falhar de forma visível.",
+    "Estado atual: o coletor rodou em produção até 8 de dezembro de 2026. Medindo 14 dias úteis, a leitura de tela, feita uma vez por dia, deixava de fora um em cada quatro pedidos bipados, porque o que chegava depois da coleta da manhã não era visto. Com a API oficial da Shopee liberada, a fila passou a ser lida a cada 5 minutos por um serviço próprio, e o coletor foi desligado. As conferências que ele fazia viraram as conferências da versão nova.",
   ],
   concepts: [
     {

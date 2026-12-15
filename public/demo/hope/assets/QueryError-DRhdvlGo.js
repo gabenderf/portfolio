@@ -1,0 +1,1 @@
+import{X as e,_t as t,g as n}from"./ui-DVHPDmJt.js";var r=t();function i({what:t,onRetry:i}){return(0,r.jsx)(n,{tone:`crit`,title:`Não foi possível carregar ${t}.`,action:(0,r.jsx)(e,{size:`sm`,onClick:i,children:`Tentar de novo`}),children:`Confira a conexão. Se continuar, a fonte de dados pode estar fora do ar.`})}export{i as t};

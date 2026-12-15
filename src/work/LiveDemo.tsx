@@ -6,9 +6,18 @@ export const HOPE_DEMO_BASE = `${import.meta.env.BASE_URL}demo/hope/`;
 /** Sessão demo do Hope SaaS: mesma chave que src/auth/demo.ts lê no app. Iframe de mesma origem compartilha o sessionStorage da aba. */
 const SESSION_KEY = "hope.demo.sessao";
 
-export function seedHopeSession(role: "lideranca" | "admin" | "leitura" | "tv" = "lideranca") {
+/**
+ * Entra como administrador: é o único perfil do demo com os três módulos (a Conciliação só abre para ele).
+ * Sessão de outro perfil (de uma visita anterior, quando o padrão era a liderança) é trocada na hora
+ * em que a tela pedida for da Conciliação; nas outras, o perfil escolhido pela pessoa fica.
+ */
+export function seedHopeSession(path = "") {
   try {
-    if (!sessionStorage.getItem(SESSION_KEY)) sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role }));
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    const role = raw ? (JSON.parse(raw) as { role?: string }).role : null;
+    if (!role || (role !== "admin" && path.startsWith("conciliacao"))) {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role: "admin" }));
+    }
   } catch {
     /* sem storage: o app abre na tela de escolha de perfil, que também funciona */
   }
@@ -36,7 +45,7 @@ export function LiveDemo({ path = "", src, title, desktopWidth = 1200 }: Props) 
   const loaded = loadedPath === url;
 
   useLayoutEffect(() => {
-    if (!src) seedHopeSession();
+    if (!src) seedHopeSession(path);
     const el = box.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
@@ -45,7 +54,7 @@ export function LiveDemo({ path = "", src, title, desktopWidth = 1200 }: Props) 
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [src]);
+  }, [src, path]);
 
     // O Hope SaaS tem layout mobile próprio; as páginas das extensões são sempre desenhadas em desktopWidth.
   const virtualW = size ? (size.w < 640 && !src ? 390 : Math.max(size.w, desktopWidth)) : desktopWidth;

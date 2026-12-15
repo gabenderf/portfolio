@@ -24,7 +24,7 @@ const WIDE_BOXES: Box[] = [
   { id: "mkt", x: 0, y: 97, w: 104, h: 56, tone: "white" },
   { id: "up", x: 135, y: 97, w: 104, h: 56, tone: "white" },
   { id: "ext", x: 270, y: 37, w: 104, h: 56, tone: "green" },
-  { id: "col", x: 270, y: 157, w: 104, h: 56, tone: "green" },
+  { id: "api", x: 270, y: 157, w: 104, h: 56, tone: "green" },
   { id: "db", x: 405, y: 60, w: 104, h: 130, tone: "blue", active: true },
   { id: "motor", x: 540, y: 97, w: 104, h: 56, tone: "amber", active: true },
   { id: "saas", x: 675, y: 37, w: 104, h: 56, tone: "blue" },
@@ -33,7 +33,8 @@ const WIDE_BOXES: Box[] = [
 const WIDE_WIRES: Wire[] = [
   { d: "M 104 125 L 135 125" },
   { d: "M 239 125 C 255 125, 255 65, 270 65" },
-  { d: "M 239 125 C 255 125, 255 185, 270 185" },
+  /* A API da Shopee sai direto do marketplace, por baixo do UpSeller. */
+  { d: "M 52 153 C 52 185, 200 185, 270 185" },
   { d: "M 374 65 C 390 65, 390 90, 405 90", fast: true },
   { d: "M 374 185 C 390 185, 390 160, 405 160", fast: true },
   { d: "M 509 125 L 540 125" },
@@ -46,7 +47,7 @@ const TALL_BOXES: Box[] = [
   { id: "mkt", x: 65, y: 0, w: 210, h: 56, tone: "white" },
   { id: "up", x: 65, y: 86, w: 210, h: 56, tone: "white" },
   { id: "ext", x: 0, y: 172, w: 160, h: 56, tone: "green" },
-  { id: "col", x: 180, y: 172, w: 160, h: 56, tone: "green" },
+  { id: "api", x: 180, y: 172, w: 160, h: 56, tone: "green" },
   { id: "db", x: 40, y: 258, w: 260, h: 108, tone: "blue", active: true },
   { id: "motor", x: 65, y: 396, w: 210, h: 56, tone: "amber", active: true },
   { id: "saas", x: 0, y: 482, w: 160, h: 56, tone: "blue" },
@@ -55,7 +56,7 @@ const TALL_BOXES: Box[] = [
 const TALL_WIRES: Wire[] = [
   { d: "M 170 56 L 170 86" },
   { d: "M 170 142 C 170 157, 80 157, 80 172" },
-  { d: "M 170 142 C 170 157, 260 157, 260 172" },
+  { d: "M 275 28 C 322 28, 322 150, 300 172" },
   { d: "M 80 228 C 80 243, 120 243, 120 258", fast: true },
   { d: "M 260 228 C 260 243, 220 243, 220 258", fast: true },
   { d: "M 170 366 L 170 396" },
