@@ -1,475 +1,325 @@
 /**
- * Todo o texto das seções do site, como dados tipados.
- * Para reescrever o conteúdo, edite só este arquivo: os componentes em src/chrome não têm texto fixo.
- * (Os textos dos projetos ficam em src/projects/<id>/index.ts.)
+ * Texto das seções. Os módulos do SaaS Hope ficam em modules.ts; aqui está todo o resto.
  */
-import type { IconName } from "../chrome/Icons";
-import { heroContent, navContent, type NavLinkItem } from "./hero";
 import antigravityLogo from "../assets/tools/antigravity.svg";
 import claudeCodeLogo from "../assets/tools/claude-code.svg";
 import codexLogo from "../assets/tools/codex.svg";
 import grokBotLogo from "../assets/tools/grok-bot.png";
 import t3CodeLogo from "../assets/tools/t3-code.svg";
 
-export type { NavLinkItem };
+export const LINKS = {
+  linkedin: "https://www.linkedin.com/in/gabrielandersonf/",
+  github: "https://github.com/gabenderf",
+  x: "https://x.com/gbrandfl",
+  cv: "/curriculo-gabriel-anderson-filho.pdf",
+  saasRepo: "https://github.com/gabenderf/hope-saas-demo",
+};
 
-export type FlowNodeId = "mkt" | "up" | "ext" | "api" | "db" | "motor" | "saas" | "tv";
+export const nav = [
+  { label: "SaaS Hope", href: "#saas-hope" },
+  { label: "Integrações", href: "#integracoes" },
+  { label: "Como trabalho", href: "#como-trabalho" },
+  { label: "Sobre", href: "#sobre" },
+  { label: "Contato", href: "#contato" },
+];
 
-export interface FlowNode {
-  tag: string;
-  /** Linhas do rótulo (já quebradas para caber no nó do SVG). */
-  lines: string[];
+export const hero = {
+  line1: "Entendo o processo.",
+  line2: "Depois, construo a solução.",
+  lead:
+    "Prazer, meu nome é Gabriel. Coordeno a operação digital de uma distribuidora e construo, com IA, os sistemas que ela usa todo dia. " +
+    "O maior deles é o SaaS Hope, e você pode usá-lo aqui mesmo.",
+  caption: "Cada ponto é um pedido. São 1.348, o volume de uma terça-feira na Hope.",
+  captionNote: "A divisão por hora é ilustrativa.",
+};
+
+export const saas = {
+  title: "SaaS Hope",
+  lead:
+    "Uma plataforma que reúne expedição, pedidos, produção, etiquetas e financeiro de um e-commerce que envia de 700 a 1.500 pedidos por dia. " +
+    "Não é print nem vídeo: é o próprio sistema, com dados fictícios, rodando no seu navegador.",
+  modulesTitle: "O que cada módulo resolve",
+  modulesLead: "Todos nasceram de um problema que eu via acontecer na operação.",
+};
+
+/* ------------------------------------------------------------------ integrações */
+
+export const integrations = {
+  title: "De onde vem cada número",
+  lead:
+    "Nenhum módulo depende de alguém redigitar dado de outro sistema. Escolha um e siga o caminho da informação até a tela.",
+};
+
+export type NodeId =
+  | "shopee" | "erp" | "omie" | "nota" | "folha"
+  | "gateway" | "extensao" | "leitor" | "danfe" | "lancamento"
+  | "banco" | "motor"
+  | "expedicao" | "b2b" | "producao" | "etiquetas" | "conciliacao";
+
+export const NODES: Record<NodeId, { col: 0 | 1 | 2 | 3; row: number; title: string; sub: string }> = {
+  shopee: { col: 0, row: 0, title: "Shopee", sub: "API oficial, duas lojas" },
+  erp: { col: 0, row: 1, title: "Bancadas", sub: "checkout do UpSeller" },
+  omie: { col: 0, row: 2, title: "Omie", sub: "ERP dos pedidos B2B" },
+  folha: { col: 0, row: 3, title: "Folha da máquina", sub: "anotada pelo operador" },
+  nota: { col: 0, row: 4, title: "Nota fiscal", sub: "PDF da DANFE" },
+  gateway: { col: 1, row: 0, title: "Gateway Shopee", sub: "fila a cada 5 min" },
+  extensao: { col: 1, row: 1, title: "Extensão", sub: "registra cada bipe" },
+  leitor: { col: 1, row: 2, title: "Leitura do Omie", sub: "a cada 15 min" },
+  lancamento: { col: 1, row: 3, title: "Lançamento", sub: "só pelo teclado" },
+  danfe: { col: 1, row: 4, title: "Leitor de PDF", sub: "roda no navegador" },
+  banco: { col: 2, row: 2.55, title: "Supabase", sub: "regras e auditoria" },
+  motor: { col: 2, row: 0.6, title: "Motor de previsão", sub: "passos de 5 min" },
+  expedicao: { col: 3, row: 0, title: "Expedição", sub: "e Modo TV" },
+  conciliacao: { col: 3, row: 1, title: "Conciliação", sub: "carteira e taxas" },
+  b2b: { col: 3, row: 2, title: "Pedidos B2B", sub: "quadro e fila" },
+  producao: { col: 3, row: 3, title: "Produção", sub: "painel e performance" },
+  etiquetas: { col: 3, row: 4, title: "Etiquetas", sub: "uma por volume" },
+};
+
+export const EDGES: [NodeId, NodeId][] = [
+  ["shopee", "gateway"],
+  ["erp", "extensao"],
+  ["omie", "leitor"],
+  ["folha", "lancamento"],
+  ["nota", "danfe"],
+  ["gateway", "banco"],
+  ["extensao", "banco"],
+  ["leitor", "banco"],
+  ["lancamento", "banco"],
+  ["banco", "motor"],
+  ["motor", "expedicao"],
+  ["banco", "conciliacao"],
+  ["banco", "b2b"],
+  ["banco", "producao"],
+  ["danfe", "etiquetas"],
+];
+
+export type RouteId = "expedicao" | "b2b" | "producao" | "etiquetas" | "conciliacao";
+
+/** Caminho de cada módulo: os nós que acendem e a frase que resume. */
+export const ROUTES: { id: RouteId; label: string; path: NodeId[]; text: string }[] = [
+  {
+    id: "expedicao",
+    label: "Expedição",
+    path: ["shopee", "erp", "gateway", "extensao", "banco", "motor", "expedicao"],
+    text: "A Shopee diz o que precisa sair, a bancada diz o que já saiu. O motor cruza os dois e calcula a hora do fim.",
+  },
+  {
+    id: "b2b",
+    label: "Pedidos B2B",
+    path: ["omie", "folha", "leitor", "lancamento", "banco", "b2b"],
+    text: "O pedido vem do Omie e a capacidade vem da Produção. Juntos, dizem se o prazo cabe na máquina.",
+  },
+  {
+    id: "producao",
+    label: "Produção",
+    path: ["folha", "lancamento", "banco", "producao"],
+    text: "A folha do operador é lançada uma vez e vira painel, faixa de performance e capacidade para o B2B.",
+  },
+  {
+    id: "etiquetas",
+    label: "Etiquetas",
+    path: ["nota", "danfe", "etiquetas"],
+    text: "O PDF é lido no próprio navegador, sem ser enviado a um servidor, e vira uma etiqueta por volume.",
+  },
+  {
+    id: "conciliacao",
+    label: "Conciliação",
+    path: ["shopee", "gateway", "banco", "conciliacao"],
+    text: "Carteira, renda, taxas e devoluções chegam da API oficial a cada 30 minutos.",
+  },
+];
+
+export type SimId = "painel" | "popup" | "fluxo" | "antes" | "simulador" | "falhas";
+
+export interface Service {
+  id: string;
+  name: string;
+  proof: string;
+  proofText: string;
+  text: string;
+  sims: { id: SimId; label: string; note: string }[];
+  decisions: { title: string; text: string }[];
+  repo?: string;
 }
 
-export interface ContactCard {
-  icon: IconName;
-  handle: string;
-  title: string;
-  desc: string;
-  badge: string;
-  href: string;
-  ariaLabel: string;
-  external: boolean;
-  featured?: boolean;
-  /** Link de arquivo para baixar (atributo download). */
-  download?: boolean;
-  /** Link ainda não definido: renderiza com data-todo e não navega. */
-  todo?: boolean;
-}
-
-export interface SiteContent {
-  nav: {
-    brandName: string;
-    brandSurname: string;
-    brandMeta: string;
-    menuLabel: string;
-    sectionsLabel: string;
-    links: NavLinkItem[];
-    cta: NavLinkItem;
-    skipLabel: string;
-  };
-  hero: {
-    status: string;
-    titleLine1: string;
-    titleLine2: string;
-    lead: string;
-    primary: NavLinkItem;
-    secondary: NavLinkItem;
-  };
-  about: {
-    tag: string;
-    title: string;
-    paragraphs: string[];
-    timelineLabel: string;
-    timeline: { when: string; what: string; text: string }[];
-    education: { label: string; title: string; text: string };
-  };
-  work: { tag: string; title: string; lead: string };
-  architecture: {
-    tag: string;
-    title: string;
-    lead: string;
-    stepsLabel: string;
-    steps: { n: string; label: string; title: string; text: string; bullets: string[] }[];
-    pipeline: {
-      title: string;
-      svgLabel: string;
-      pauseButton: string;
-      playButton: string;
-      pauseAria: string;
-      nodes: Record<FlowNodeId, FlowNode>;
-    };
-  };
-  how: {
-    tag: string;
-    title: string;
-    lead: string;
-    stepsLabel: string;
-    exampleLabel: string;
-    siteLabel: string;
-    role: { label: string; text: string };
-    orchestration: { label: string; text: string; linkLabel: string; href: string };
-    steps: {
-      n: string;
-      label: string;
-      short: string;
-      title: string;
-      text: string;
-      example: string;
-      site: string;
-    }[];
-  };
-  toolkit: {
-    tag: string;
-    title: string;
-    lead: string;
-    listLabel: string;
-    /**
-     * sym: símbolo de duas letras, no estilo da tabela periódica. detail: o modelo (ou o papel) que acompanha a ferramenta.
-     * logo: o logotipo oficial (src/assets/tools, tirados do repositório do T3 Code); wide: logo mais largo que alto.
-     */
-    items: { sym: string; name: string; detail: string; logo: string; wide?: boolean }[];
-  };
-  principles: {
-    tag: string;
-    title: string;
-    lead: string;
-    items: { n: string; title: string; text: string; origin: string[] }[];
-  };
-  contact: {
-    kicker: string;
-    title: string;
-    lead: string;
-    bentoLabel: string;
-    cards: ContactCard[];
-    status: {
-      title: string;
-      items: { state: string; tone: "run" | "test" | "none"; text: string }[];
-    };
-  };
-  footer: {
-    links: NavLinkItem[];
-    name: string;
-    surname: string;
-    photoAlt: string;
-    credit: string;
-  };
-}
-
-export const site: SiteContent = {
-  nav: navContent,
-  hero: heroContent,
-
-  about: {
-    tag: "Sobre",
-    title: "Da operação para o código.",
-    paragraphs: [
-      "Tenho mais de 4 anos de experiência em operações de e-commerce e hoje coordeno a operação digital de uma distribuidora. " +
-        "Comecei no design gráfico, passei pelo marketing digital e encontrei nas operações aquilo de que mais gosto: entender por que um processo falha e construir a solução.",
-      "Nos últimos tempos, a IA virou minha principal ferramenta de trabalho. Com ela desenvolvo automações, dashboards e ferramentas internas " +
-        "que hoje são usadas no dia a dia da empresa. Conheço o problema por dentro, porque estou na operação; a IA me permite ir do diagnóstico ao sistema funcionando.",
+export const SERVICES: Service[] = [
+  {
+    id: "gateway",
+    name: "Gateway Shopee",
+    proof: "98,2%",
+    proofText: "dos pedidos bipados passaram a estar na fila da previsão. Com o raspador antigo eram 72,8%, nos mesmos 5 dias.",
+    text:
+      "Um serviço próprio, com IP fixo em São Paulo, que conversa com a API oficial da Shopee. Ele renova os acessos, lê fila, carteira, taxas e devoluções das duas lojas e grava no banco. Antes, alguém apertava um botão uma vez por manhã.",
+    sims: [
+      { id: "antes", label: "Antes e agora", note: "Ilustração. Troque a fonte da fila." },
+      { id: "fluxo", label: "Como funciona", note: "Ilustração. Cada passo são 5 minutos." },
     ],
-    timelineLabel: "Trajetória",
-    timeline: [
-      { when: "Início", what: "Design gráfico", text: "Identidade visual, peças e o olhar para interface que uso até hoje." },
-      { when: "Depois", what: "Marketing digital", text: "Campanhas, conteúdo e o primeiro contato com dados e métricas." },
-      { when: "4+ anos", what: "Operações de e-commerce", text: "Expedição, marketplaces e processos. Hoje coordeno a operação digital de uma distribuidora." },
-      { when: "Agora", what: "Ferramentas com IA", text: "Painéis, extensões e automações em uso diário, construídos com agentes de IA." },
+    decisions: [
+      {
+        title: "Uma porta só",
+        text: "Só o gateway guarda a chave e o acesso de cada loja, cifrados. O painel nunca vê um token: ele pede, e o gateway confere a permissão antes de agir.",
+      },
+      {
+        title: "Grava por funções, não por tabelas",
+        text: "O usuário dele no banco não enxerga as tabelas. Um dado que chega de novo atualiza a linha, nunca duplica.",
+      },
+      {
+        title: "À sombra antes da troca",
+        text: "A fila nova rodou um dia ao lado da antiga, sem valer, até as duas serem comparadas.",
+      },
     ],
-    education: {
-      label: "Formação",
-      title: "Bacharelado em Tecnologia da Informação · UNIVESP",
-      text: "Cursando o 4º semestre.",
+  },
+  {
+    id: "extensao",
+    name: "Extensão das bancadas",
+    proof: "+43%",
+    proofText: "de produtividade da equipe depois da implantação.",
+    text:
+      "Uma extensão de Chrome em cada bancada da expedição. Registra cada etiqueta bipada e mostra ao operador o próprio ritmo contra a meta, coisa que o ERP nunca mostrou. É a fonte de tudo o que o painel sabe sobre separação.",
+    sims: [
+      { id: "painel", label: "Painel do operador", note: "HTML e CSS reais. Clique em “Bipar etiqueta”." },
+      { id: "popup", label: "Pareamento", note: "HTML e CSS reais. Clique em “Parear bancada”." },
+    ],
+    decisions: [
+      {
+        title: "Bipar duas vezes não duplica",
+        text: "A chave é o código de rastreio. O banco só aceita leitura e inclusão nessa tabela, nunca alteração.",
+      },
+      {
+        title: "Troca sem parar o galpão",
+        text: "Testes de ponta a ponta com navegador automatizado e instalação máquina a máquina, fora do turno.",
+      },
+    ],
+    repo: "https://github.com/gabenderf/upseller-extension-demo",
+  },
+  {
+    id: "motor",
+    name: "Motor de previsão",
+    proof: "15.000",
+    proofText: "pedidos reais usados para calibrar a simulação.",
+    text:
+      "Responde à pergunta que a liderança faz todo dia: a que horas o trabalho obrigatório acaba? Simula a fila de 5 em 5 minutos, com os pedidos que ainda vão chegar. O mesmo código roda no gateway e no painel.",
+    sims: [
+      { id: "simulador", label: "Simulador", note: "Simulação. Arraste o ritmo e veja o término mudar." },
+      { id: "falhas", label: "Plausível e errado", note: "Erros reais que pareciam certos. Escolha um caso." },
+    ],
+    decisions: [
+      {
+        title: "Dividir não basta",
+        text: "Volume dividido por capacidade erra justamente na terça-feira, quando a fila ainda cresce enquanto é consumida.",
+      },
+      {
+        title: "1.000 linhas exatas é suspeito",
+        text: "O banco corta respostas em 1.000 linhas sem avisar. Uma fila de 1.160 chegou cortada, e o motor inventou 160 pedidos futuros. Hoje toda lista é lida em páginas.",
+      },
+    ],
+    repo: "https://github.com/gabenderf/previsao-expedicao-demo",
+  },
+];
+
+/* ------------------------------------------------------------------ como trabalho */
+
+export const process = {
+  title: "A IA escreve o código. O sistema é responsabilidade minha.",
+  lead:
+    "Antes de qualquer linha, meu trabalho é entender onde o processo trava e o que a equipe precisa de verdade. Depois vêm estas cinco etapas, sempre nesta ordem.",
+  steps: [
+    {
+      title: "Contexto",
+      text: "Escrevo o problema, o que o sistema deve entregar e por quê. Cada projeto tem um documento com as decisões já tomadas, para nenhum agente rediscutir o que está resolvido.",
     },
-  },
-
-  work: {
-    tag: "Projetos",
-    title: "Cinco sistemas, uma operação.",
-    lead:
-      "Construí a Plataforma Hope para um e-commerce que envia de 700 a 1.500 pedidos por dia: da bancada de separação ao financeiro da Shopee. " +
-      "As telas abaixo não são prints: são os próprios sistemas, em modo demonstração, com dados fictícios e sem conexão com o banco.",
-  },
-
-  architecture: {
-    tag: "A plataforma",
-    title: "Do pedido no marketplace à tela da liderança.",
-    lead:
-      "O UpSeller, ERP de terceiros, não tem relatório por operador nem previsão de término, e a Shopee não explica o que desconta. A plataforma junta a bipagem das bancadas com a API oficial da Shopee, guarda no banco e calcula em cima. Cinco passos, na ordem em que o dado anda.",
-    stepsLabel: "Passos do fluxo da plataforma",
-    steps: [
-      {
-        n: "01",
-        label: "Origem",
-        title: "Pedidos e prazo vêm dos marketplaces.",
-        text: "A Shopee responde por cerca de 99% dos pedidos, o TikTok Shop por cerca de 1%. O UpSeller agrega os canais e mostra o prazo de envio, que na verdade é definido pela Shopee.",
-        bullets: [
-          "700 a 1.500 pedidos por dia útil; a terça recebe o acúmulo de domingo e segunda (~1.348).",
-          "Fluxo do pedido no UpSeller: Para Emitir, Para Enviar, Para Imprimir, bancada (bipagem), Para Retirada ou Enviado.",
-        ],
-      },
-      {
-        n: "02",
-        label: "Captura",
-        title: "A bancada e a Shopee alimentam o banco.",
-        text: "A extensão roda no PC de cada bancada e grava cada bipagem. A fila do dia, a carteira e as devoluções vêm da API oficial da Shopee, lidas sozinhas pelo Gateway Shopee, um serviço próprio. Até 8 de dezembro de 2026, a fila vinha de um raspador manual, que lia a tela do ERP uma vez por manhã.",
-        bullets: [
-          "Extensão: bipagem em pedidos_separados, entradas e saídas em logs_acesso; lê a meta global a cada 60 s.",
-          "Gateway Shopee (Node, Fly.io, IP fixo em São Paulo): fila a cada 5 min; carteira, renda, taxas e devoluções a cada 30 min. Grava no schema shopee, que só ele enxerga.",
-        ],
-      },
-      {
-        n: "03",
-        label: "Banco",
-        title: "O Supabase impõe as regras.",
-        text: "Postgres com RLS por perfil, Auth com MFA e Edge Functions. Bipagens e acessos são append-only: o banco recusa UPDATE e DELETE. Quem mudou o quê fica em auditoria, escrita por trigger.",
-        bullets: [
-          "A carga do dia sai das datas de cada pedido na Shopee cruzadas com a bipagem; o painel lê por public.fila_api_dia, sem ver itens nem rastreio.",
-          "Escrevem: extensão (bipagens, acessos), gateway (fila, previsão, carteira, renda, devoluções), SaaS (metas, equipe, usuários, dispositivos, casos de devolução).",
-        ],
-      },
-      {
-        n: "04",
-        label: "Motor",
-        title: "A previsão é uma função pura, em três lugares.",
-        text: "Simulação de 5 em 5 minutos sobre a fila pendente. O gateway roda o motor depois de cada leitura da Shopee: congela a meta na primeira rodada do turno e atualiza a previsão viva. O SaaS usa o mesmo código nas telas de Previsão e Planejamento. Calibrado com 15.000 pedidos reais.",
-        bullets: [
-          "Fonte única em previsao-expedicao; gateway e SaaS carregam cópias, sem build.",
-          "A meta publicada usa o p50 (revisado em 18/08/2026).",
-        ],
-      },
-      {
-        n: "05",
-        label: "Telas",
-        title: "Hope SaaS e Modo TV leem do banco.",
-        text: "O Hope SaaS é a plataforma da empresa em React 19, com os módulos Expedição, Conciliação Shopee e Etiquetas num login só. O Modo TV é uma rota do próprio SaaS, aberta na TV do galpão com credencial de dispositivo pareada por código. As extensões leem de volta a meta global.",
-        bullets: [
-          "No ar desde novembro de 2026, com MFA, RLS por perfil e por módulo e auditoria no banco de produção.",
-          "Cada módulo novo entra com o mesmo login, as mesmas permissões e a mesma auditoria.",
-        ],
-      },
-    ],
-    pipeline: {
-      title: "Fluxo da Plataforma Hope · quem escreve, quem lê",
-      svgLabel:
-        "Diagrama: marketplaces alimentam o UpSeller e a API oficial da Shopee; a extensão das bancadas e o gateway da Shopee gravam no Supabase; o motor de previsão calcula sobre o banco; Hope SaaS e Modo TV mostram o resultado.",
-      pauseButton: "Pausar",
-      playButton: "Reproduzir",
-      pauseAria: "Pausar animação do fluxo de dados",
-      nodes: {
-        mkt: { tag: "ORIGEM", lines: ["Marketplaces", "Shopee · TikTok"] },
-        up: { tag: "TERCEIROS", lines: ["UpSeller", "ERP no Chrome"] },
-        ext: { tag: "BANCADAS", lines: ["Extensão das", "bancadas"] },
-        api: { tag: "API OFICIAL", lines: ["Gateway", "Shopee"] },
-        db: { tag: "SUPABASE", lines: ["Postgres + RLS", "Auth com MFA", "Edge Functions", "views da fila"] },
-        motor: { tag: "MOTOR", lines: ["Previsão do dia", "passo de 5 min"] },
-        saas: { tag: "TELA", lines: ["Hope SaaS", "painel React"] },
-        tv: { tag: "TELA", lines: ["Modo TV", "pareado"] },
-      },
+    {
+      title: "Frentes em paralelo",
+      text: "Cada agente trabalha numa parte, numa cópia isolada do projeto. Quem precisa de uma dependência nova pede, não adiciona.",
     },
-  },
-
-  how: {
-    tag: "Como trabalho",
-    title: "IA como ferramenta, com processo em volta.",
-    lead:
-      "Uso agentes de IA para escrever o código; o meu trabalho é o que torna o resultado confiável: definir o problema, dividir o trabalho, revisar com outro modelo e provar com testes antes de colocar na operação. " +
-      "Este portfólio foi feito do mesmo jeito. Clique numa etapa para ver o exemplo na Plataforma Hope e o que aconteceu aqui.",
-    stepsLabel: "Etapas do processo de desenvolvimento",
-    exampleLabel: "Na Plataforma Hope",
-    siteLabel: "Neste portfólio",
-    role: {
-      label: "Meu papel",
-      text:
-        "Antes de qualquer linha de código, meu trabalho é entender a operação: onde o processo trava, como os marketplaces funcionam e o que a equipe precisa de verdade. " +
-        "Depois defino o que o sistema deve entregar, como deve entregar e por quê. Os agentes escrevem o código. " +
-        "Eu corrijo toda decisão genérica ou sem contexto e só aprovo o que resolve o problema real da empresa.",
+    {
+      title: "Revisão de fora",
+      text: "Quem revisa não é quem escreveu. Uma revisão independente do SaaS Hope encontrou 25 pontos, e todos foram tratados.",
     },
-    orchestration: {
-      label: "Orquestração de agentes",
-      text:
-        "Para coordenar modelos de fornecedores diferentes, uso o T3 Code, um painel de código aberto que controla vários agentes de programação num lugar só. " +
-        "Cada frente roda numa conversa própria, numa cópia isolada do projeto, e dá para trocar de modelo no meio da tarefa. " +
-        "Utilizo modelos SOTA específicos para cada projeto, orquestrando para modelos mais rápidos, com melhor custo-benefício. " +
-        "Eu acompanho as frentes em paralelo e reviso cada alteração antes de ela entrar no projeto.",
-      linkLabel: "Conhecer o T3 Code",
-      href: "https://github.com/pingdotgg/t3code",
+    {
+      title: "Prova",
+      text: "São 1.352 testes automatizados só no painel, mais 267 conferências de permissão contra um banco de teste. “Parece certo” não conta.",
     },
-    steps: [
-      {
-        n: "01",
-        label: "Estudo",
-        short: "Antes do código",
-        title: "Antes de qualquer agente começar, eu e o orquestrador estruturamos o projeto.",
-        text: "Eu entrego todo o contexto: o problema, o que eu preciso e como deve ser. O orquestrador transforma isso na documentação do projeto (tipos, pastas, o que cada frente pode tocar e o que só muda com ele) e cuida do resto. Um agente que precisa de uma dependência nova pede, não adiciona.",
-        example:
-          "Arquivos de documentação que só mudam com o orquestrador; ESLint barrando acesso ao banco fora das pastas de dados; um CLAUDE.md por projeto com as decisões já tomadas, para ninguém repetir a discussão.",
-        site: "Eu passei o contexto e o que o site precisava mostrar; um modelo orquestrador (Claude Opus) escreveu a documentação do projeto e dividiu o trabalho: um sistema por frente, cada um numa pasta própria.",
-      },
-      {
-        n: "02",
-        label: "Execução",
-        short: "Frentes em paralelo",
-        title: "Cada agente executa uma frente, sem pisar na do outro.",
-        text: "As frentes rodam ao mesmo tempo. A documentação do projeto é o que permite juntar o resultado no fim sem reescrever nada.",
-        example:
-          "Trechos de segurança do Hope SaaS foram feitos por um agente dedicado, identificados como acréscimos no código, enquanto outras frentes seguiam.",
-        site: "Agentes (Claude Sonnet) construíram cada sistema do portfólio em paralelo, cada um só dentro da própria pasta.",
-      },
-      {
-        n: "03",
-        label: "Revisão",
-        short: "Olhar independente",
-        title: "Quem revisa não é quem escreveu.",
-        text: "A revisão independente acha o que o autor não vê. Cada ponto encontrado é tratado ou justificado por escrito.",
-        example: "Uma revisão independente do Hope SaaS encontrou 25 pontos; todos foram tratados.",
-        site: "Um revisor de outro fornecedor (Gemini) revisou cada entrega antes de ela entrar no site.",
-      },
-      {
-        n: "04",
-        label: "Verificação",
-        short: "Prova, não opinião",
-        title: "Funciona quando um teste ou uma conferência diz que funciona.",
-        text: "Testes automatizados, conferências contra o projeto Supabase de teste e testes de ponta a ponta com Chrome headless. Produção é só leitura; escrita e migrations só no projeto de teste.",
-        example:
-          "Mais de 1.100 testes automatizados; 44 conferências de RLS e 75 de pareamento por perfil; testes de ponta a ponta com 42 e 32 conferências; paridade com o código antigo em ~4.500 SKUs.",
-        site: "Cada agente checou tipos e abriu a própria seção no Chrome em 1440 e 390 px de largura, olhando captura de tela e console.",
-      },
-      {
-        n: "05",
-        label: "Entrega",
-        short: "Fechamento",
-        title: "Uma última revisão fecha o projeto.",
-        text: "Segredos fora do git, nada de commit sem o dono pedir e o estado real descrito no próprio texto: o que roda, o que está em teste, o que não existe.",
-        example:
-          "Arquivos .env fora do repositório; URL e chave de produção nunca em resposta, log ou documento; o corte da arquitetura inicial escrito com rollback no próprio SQL.",
-        site: "Uma revisão final fechou o projeto: texto contra o briefing, conteúdo proibido e consistência entre as seções.",
-      },
-    ],
-  },
-
-  toolkit: {
-    tag: "Ferramentas",
-    title: "Minha bancada.",
-    lead: "Os agentes com que construo cada sistema, com o modelo ou o papel de cada um. O T3 Code coordena os outros.",
-    listLabel: "Ferramentas de IA que uso",
-    items: [
-      { sym: "T3", name: "T3 Code", detail: "orquestração", logo: t3CodeLogo, wide: true },
-      { sym: "Ag", name: "Antigravity", detail: "Neon e Carbon", logo: antigravityLogo },
-      { sym: "Cx", name: "Codex", detail: "Astra 6.3", logo: codexLogo },
-      { sym: "Cc", name: "Claude Code", detail: "Opus 5.5", logo: claudeCodeLogo },
-      { sym: "Gk", name: "Grok Bot", detail: "pesquisa e apoio", logo: grokBotLogo },
-    ],
-  },
-
-  principles: {
-    tag: "Princípios",
-    title: "Como eu decido.",
-    lead: "Regras que aprendi na prática e que se repetem nos projetos. Cada uma traz o projeto de onde saiu.",
-    items: [
-      {
-        n: "01",
-        title: "Uma definição por conceito.",
-        text: "O ritmo vive em um arquivo. A Previsão replicou a fórmula da Visão Geral em vez de melhorá-la, porque dois números com o mesmo nome destroem a confiança nos dois.",
-        origin: ["Hope SaaS", "Motor de previsão"],
-      },
-      {
-        n: "02",
-        title: "Duas fontes independentes antes de confiar num número.",
-        text: "A fila da API contra a fila raspada e contra o que foi bipado; a renda contra a Minha Renda, pedido a pedido. A pergunta fixa: como eu saberia se este número estivesse errado?",
-        origin: ["Motor de previsão", "Gateway Shopee"],
-      },
-      {
-        n: "03",
-        title: "Falhar visível em vez de silencioso.",
-        text: "No raspador manual, leitura incompleta era gravada como incompleta e leitura truncada recusava gravar a previsão. No gateway, a recusa da Shopee volta com a frase dela, cada erro vira um evento no histórico e a fila sem leitura há mais de 15 minutos vira aviso vermelho.",
-        origin: ["Gateway Shopee"],
-      },
-      {
-        n: "04",
-        title: "Segurança no banco, não na tela.",
-        text: "MFA obrigatório exigido pela função de permissão, permissões relidas a cada consulta, revogação imediata e auditoria por trigger. A tela só reflete.",
-        origin: ["Hope SaaS"],
-      },
-      {
-        n: "05",
-        title: "Transição sem parar a operação.",
-        text: "Versão com fallback, uma bancada por um dia inteiro, o gateway gravando a previsão à sombra ao lado do raspador antes da virada, corte fora do expediente e rollback escrito no próprio SQL do corte.",
-        origin: ["Extensão das bancadas", "Gateway Shopee", "Hope SaaS"],
-      },
-      {
-        n: "06",
-        title: "Não pintar pessoa de vermelho por algo que não é culpa dela.",
-        text: "O produto também é decisão de justiça, não só de código. No painel da liderança, ninguém fica vermelho por desempenho.",
-        origin: ["Hope SaaS"],
-      },
-    ],
-  },
-
-  contact: {
-    kicker: "Contato",
-    title: "Vamos conversar?",
-    lead:
-      "Se a sua empresa tem processos que travam, dados que ninguém confia ou trabalho manual demais, eu gosto desse tipo de problema. " +
-      "O jeito mais rápido de falar comigo é pelo LinkedIn.",
-    bentoLabel: "Canais de contato",
-    cards: [
-      {
-        icon: "linkedin",
-        handle: "in/gabrielandersonf",
-        title: "LinkedIn",
-        desc: "Trajetória profissional, experiência e o melhor canal para conversar.",
-        badge: "Abrir perfil",
-        href: "https://www.linkedin.com/in/gabrielandersonf/",
-        ariaLabel: "LinkedIn de Gabriel (abre em nova aba)",
-        external: true,
-        featured: true,
-      },
-      {
-        icon: "github",
-        handle: "@gabenderf",
-        title: "GitHub",
-        desc: "Código deste portfólio e versões de demonstração de cada sistema.",
-        badge: "Ver repositórios",
-        href: "https://github.com/gabenderf",
-        ariaLabel: "GitHub de Gabriel (abre em nova aba)",
-        external: true,
-      },
-      {
-        icon: "x",
-        handle: "@gbrandfl",
-        title: "X",
-        desc: "Posts diários sobre o que estou construindo com IA.",
-        badge: "Seguir",
-        href: "https://x.com/gbrandfl",
-        ariaLabel: "X de Gabriel (abre em nova aba)",
-        external: true,
-      },
-      {
-        icon: "file",
-        handle: "PDF",
-        title: "Currículo",
-        desc: "Experiência, formação e ferramentas, em um arquivo para salvar ou imprimir.",
-        badge: "Baixar PDF",
-        href: "/curriculo-gabriel-anderson-filho.pdf",
-        ariaLabel: "Baixar o currículo de Gabriel em PDF",
-        external: false,
-        download: true,
-      },
-    ],
-    status: {
-      title: "Onde cada sistema está hoje",
-      items: [
-        {
-          state: "Em uso na operação",
-          tone: "run",
-          text: "Os cinco sistemas estão em produção. O Hope SaaS está no ar desde novembro de 2026, com permissões, MFA e auditoria no banco de produção. O Gateway Shopee lê a API oficial desde 18 de novembro e, desde 8 de dezembro, também a fila da previsão, no lugar do raspador manual. O gerador de etiquetas roda como módulo do painel desde 14 de novembro.",
-        },
-        {
-          state: "Em transição",
-          tone: "test",
-          text: "As máquinas do galpão estão passando para a credencial própria, pareada pelo painel, uma por vez e sem parar a expedição. O painel antigo segue no ar até o fim da troca.",
-        },
-        {
-          state: "Nesta página",
-          tone: "none",
-          text: "Tudo roda no seu navegador com dados fictícios. Nenhum dado real da operação aparece aqui.",
-        },
-      ],
+    {
+      title: "Entrega sem susto",
+      text: "Mudança no banco entra fora do turno, com ensaio antes e caminho de volta escrito, para a expedição não parar.",
     },
-  },
+  ],
+};
 
-  footer: {
-    links: [
-      { label: "Sobre", href: "#sobre" },
-      { label: "Projetos", href: "#trabalho" },
-      { label: "Plataforma", href: "#plataforma" },
-      { label: "Como trabalho", href: "#como-trabalho" },
-      { label: "Topo", href: "#topo" },
-    ],
-    name: "Gabriel",
-    surname: "Anderson Filho",
-    photoAlt: "Foto de Gabriel Anderson Filho",
-    credit: "Feito com Claude Code · 2026",
-  },
+export const orchestration = {
+  title: "Orquestração",
+  text:
+    "Para coordenar modelos de fornecedores diferentes, uso o T3 Code, um painel de código aberto que controla vários agentes de programação num lugar só. " +
+    "Utilizo modelos SOTA específicos para cada projeto, orquestrando para modelos mais rápidos, com melhor custo-benefício.",
+  linkLabel: "Conhecer o T3 Code",
+  href: "https://github.com/pingdotgg/t3code",
+};
+
+export const tools: { name: string; detail: string; logo: string; wide?: boolean }[] = [
+  { name: "Claude Code", detail: "Opus 5.6", logo: claudeCodeLogo },
+  { name: "Codex", detail: "Astra 6.3", logo: codexLogo },
+  { name: "Antigravity", detail: "Neon e Carbon", logo: antigravityLogo },
+  { name: "T3 Code", detail: "Orquestração", logo: t3CodeLogo, wide: true },
+  { name: "Grok Bot", detail: "Pesquisa e apoio", logo: grokBotLogo },
+];
+
+export const stack: { label: string; items: string }[] = [
+  { label: "Telas", items: "React 19, TypeScript, Vite, Tailwind, TanStack Query" },
+  { label: "Dados", items: "Supabase, PostgreSQL com RLS, Edge Functions, tarefas agendadas" },
+  { label: "Integrações", items: "Shopee Open Platform, API do Omie, extensão de Chrome, leitura de PDF" },
+  { label: "No ar", items: "Cloudflare Workers, Fly.io, Vercel" },
+  { label: "Prova", items: "Vitest, Puppeteer, conferência de permissões por perfil" },
+];
+
+/* ------------------------------------------------------------------ princípios, sobre, contato */
+
+export const principles = {
+  title: "Regras que a operação me ensinou",
+  items: [
+    {
+      title: "Uma definição por conceito",
+      text: "Dois números com o mesmo nome destroem a confiança nos dois. A fórmula do ritmo vive num arquivo só.",
+    },
+    {
+      title: "Como eu saberia se este número estivesse errado?",
+      text: "Um dado novo só vale depois de comparado com outra fonte: a fila contra os bipes, a renda contra o extrato.",
+    },
+    {
+      title: "Falhar à vista",
+      text: "Leitura incompleta não é gravada como se fosse completa. Se a fila fica 15 minutos sem atualizar, o painel avisa em vermelho.",
+    },
+    {
+      title: "O painel também decide o que é justo",
+      text: "Ninguém aparece em vermelho por um dia de fila curta, e máquina quebrada não derruba a média de quem trabalha nela.",
+    },
+  ],
+};
+
+export const about = {
+  title: "Da operação para o código",
+  paragraphs: [
+    "Tenho mais de 4 anos de experiência em operações de e-commerce e hoje coordeno a operação digital de uma distribuidora. Comecei no design gráfico, passei pelo marketing digital e encontrei nas operações aquilo de que mais gosto: entender por que um processo falha e construir a solução.",
+    "Nos últimos tempos, a IA virou minha principal ferramenta de trabalho. Conheço o problema por dentro, porque estou na operação; a IA me permite ir do diagnóstico ao sistema funcionando.",
+  ],
+  timeline: [
+    { when: "Início", what: "Design gráfico", text: "Identidade visual, peças e o olhar para interface que uso até hoje." },
+    { when: "Depois", what: "Marketing digital", text: "Campanhas, conteúdo e o primeiro contato com dados e métricas." },
+    { when: "4+ anos", what: "Operações de e-commerce", text: "Expedição, marketplaces e processos." },
+    { when: "Agora", what: "Sistemas com IA", text: "Uma plataforma em uso diário, construída com agentes de IA." },
+    { when: "Em curso", what: "Tecnologia da Informação, UNIVESP", text: "Bacharelado, 4º semestre." },
+  ],
+  photoAlt: "Foto de Gabriel Anderson Filho",
+};
+
+export const contact = {
+  title: "Vamos conversar?",
+  lead:
+    "Se a sua empresa tem processos que travam, dados em que ninguém confia ou trabalho manual demais, eu gosto desse tipo de problema. O jeito mais rápido de falar comigo é pelo LinkedIn.",
+  links: [
+    { label: "GitHub", detail: "Código deste site e das versões de demonstração", href: LINKS.github },
+    { label: "X", detail: "O que estou construindo com IA, todo dia", href: LINKS.x },
+    { label: "Currículo", detail: "PDF para salvar ou imprimir", href: LINKS.cv, download: true },
+  ],
 };

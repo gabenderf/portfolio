@@ -1,0 +1,17 @@
+/* O SaaS Hope nas cores do portfólio. Só troca as variáveis de cor do próprio sistema: nada de filtro por cima.
+   Vale nas capturas (telas/) e na demonstração embutida. Aberto em nova aba, o sistema usa as cores da Hope. */
+:root:root {
+  --teal-50: #fff1e6; --teal-100: #ffe0c9; --teal-200: #ffc393; --teal-300: #ff9f5c; --teal-400: #ff7f33; --teal-500: #f75c1a;
+  --teal-600: #d4440f; --teal-700: #b0360b; --teal-800: #8e2b0a; --teal-900: #7a2c10; --teal-950: #331004;
+  --gray-0: #faf9f6; --gray-50: #f1f0ec; --gray-100: #e6e5e1; --gray-200: #d6d5d1; --gray-300: #bab9b6; --gray-400: #969592; --gray-500: #6b6a68;
+  --gray-600: #555452; --gray-700: #403f3e; --gray-800: #353537; --gray-850: #2d2d2f; --gray-900: #262628; --gray-950: #1f1f21;
+  --amber-600: #8a6100; --amber-400: #ffc94a; --amber-100: #ffeec2; --red-600: #c22a1c; --red-400: #ff7a63; --red-100: #ffdcd4;
+}
+:root:root, :root[data-theme="light"][data-theme] {
+  --surface-hover: #eceae6; --text: #29292b; --ok: #403f3e; --ok-soft: #e6e5e1; --logo-word: #29292b; --scrim: #29292b52;
+  --focus-ring: 0 0 0 3px #f75c1a59; --shadow-pop: 0 12px 32px -12px #3c3a3847, 0 2px 6px #3c3a3814;
+}
+:root[data-theme="dark"][data-theme] {
+  --surface-sunk: #232325; --surface-hover: #2d2d2f; --text: #f4f2ed; --text-2: #c2c0bc; --text-3: #a09e9b; --accent-soft: #f75c1a26; --accent-soft-2: #f75c1a40;
+  --ok: #d6d5d1; --ok-soft: #ffffff14; --logo-word: #f4f2ed; --focus-ring: 0 0 0 3px #ff7f3373; --skel-hi: #403f3e; --scrim: #00000080;
+}

@@ -1,0 +1,19 @@
+/* Cores do portfólio: papel off-white, cinza como cor secundária e fogo (vermelho, laranja, amarelo) em ação e estado atual.
+   O fundo em WebGL lê --papel-* e --brasa-* (background/waves-engine.ts). */
+:root {
+  --fogo: linear-gradient(100deg, #ff4024 0%, #ff8420 52%, #ffc931 100%);
+  --sobre-destaque: #2a1108;
+  --sim-fundo: #2d2d2f; --sim-claro: #ffa15c; --sim-suave: #f3e4d8; --sim-forte: #b9400f; --sim-no: #434346; --sim-rgb: 200 120 80;
+}
+[data-theme="light"] {
+  --papel-fundo: #c9c8c5; --papel-meio: #eceae6; --papel-luz: #f8f7f3;
+  --brasa-1: #ffdb7d; --brasa-2: #ff9a2e; --brasa-3: #f8401c;
+  --fundo: #f3f2ee; --texto: #29292b; --texto-2: #434346; --folha: #e3e2df; --folha-2: #d4d3d0; --linha: #c4c3c0;
+  --destaque: #f25a1b; --sombra: 60 58 56;
+}
+[data-theme="dark"] {
+  --papel-fundo: #1b1b1c; --papel-meio: #2d2d2f; --papel-luz: #3f3f42;
+  --brasa-1: #5e2313; --brasa-2: #b0330e; --brasa-3: #e25c14;
+  --fundo: #333335; --texto: #f4f2ed; --texto-2: #dddbd6; --folha: #262628; --folha-2: #37373a; --linha: #4c4c50;
+  --destaque: #ff8a35; --sombra: 12 11 11;
+}

@@ -1,0 +1,1 @@
+var e=[`rebobinadeira`,`interfolha`,`tnt`,`enfardamento`];export{e as t};

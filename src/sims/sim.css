@@ -1,0 +1,106 @@
+/* Telas ilustrativas (gateway e motor de previsão): painéis escuros, com os próprios nomes de cor.
+   Carregado junto com as telas, nunca no CSS inicial. */
+.simbox {
+  --font-sans: var(--fonte); --font-mono: var(--fonte);
+  --c-accent-light: #4b52f0; --c-accent-bright: #97a0ff; --c-focus: #97a0ff; --color-success: #2fbf71;
+  --n-150: #1c1f4d; --n-200: #262a63; --white-a24: rgb(255 255 255 / 0.24);
+  --dur-fast: 160ms;
+  container-type: inline-size;
+}
+.mock {
+  height: 100%; display: grid; grid-template-columns: minmax(0, 1fr);
+  background: var(--sim-fundo, #0f1130); color: #ebe8ef; color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: clamp(12.5px, 1.8cqi, 15px); line-height: 1.35;
+}
+.mock__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.mock__top {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.5em;
+  padding: 0.6em 0.8em; border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  font-family: var(--font-mono); font-size: 0.87em;
+  color: rgb(255 255 255 / 0.66);
+}
+.mock table { width: 100%; border-collapse: collapse; }
+.mock th, .mock td { text-align: left; padding: 0.48em 0.7em; border-bottom: 1px solid rgb(255 255 255 / 0.06); font-weight: 400; }
+.mock th { font-family: var(--font-mono); font-size: 0.87em; color: rgb(255 255 255 / 0.66); }
+.mock .ok { color: #2fbf71; }
+.mock .wait { color: #f5a524; }
+.mock .bad { color: #f04438; }
+.mock .pill { border: 1px solid rgb(255 255 255 / 0.18); padding: 0.12em 0.4em; }
+.mock__split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); min-height: 0; flex: 1; }
+.mock__pane { padding: 0.75em 0.85em; min-width: 0; }
+.mock__pane + .mock__pane { border-left: 1px solid rgb(255 255 255 / 0.08); }
+.mock__note { margin-top: 0.6em; padding: 0.6em 0.65em; background: rgb(var(--sim-rgb, 9 67 160) / 0.22); border: 1px solid rgb(74 131 245 / 0.4); }
+.mock cite { font-style: normal; color: var(--sim-suave, #b4bbff); font-family: var(--font-mono); font-size: 0.85em; }
+.mock .bar { height: 0.38em; background: rgb(255 255 255 / 0.08); margin-top: 0.28em; }
+.mock .bar i { display: block; height: 100%; background: #4a83f5; }
+.mock .k { color: rgb(255 255 255 / 0.66); font-family: var(--font-mono); font-size: 0.87em; }
+.mock tr.is-clickable { cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast); }
+.mock tr.is-clickable:hover { background: rgb(var(--sim-rgb, 75 82 240) / 0.14); }
+.mock tr.is-active { background: rgb(var(--sim-rgb, 75 82 240) / 0.26); outline: 1px solid rgb(151 160 255 / 0.4); }
+.mock__ctrls { display: flex; align-items: center; gap: 0.35em; flex-wrap: wrap; }
+.mock__action {
+  display: inline-flex; align-items: center; gap: 0.3em; padding: 0.22em 0.52em;
+  font-family: var(--font-mono); font-size: 0.87em;
+  background: rgb(var(--sim-rgb, 9 67 160) / 0.35); border: 1px solid rgb(151 160 255 / 0.5); color: var(--sim-suave, #c3c8ff);
+  cursor: pointer; transition: all var(--dur-fast); user-select: none; border-radius: 6px;
+}
+/* Dentro da barra superior (já em 0,74em) a ação ficava com ~6 px: ela é a ação principal da tela. */
+.mock__top .mock__action { font-size: 1.12em; padding: 0.32em 0.62em; }
+.mock__action:hover { background: var(--c-accent-light); color: #ffffff; border-color: var(--sim-suave, #c3c8ff); transform: translateY(-1px); }
+.mock__action.is-loading { pointer-events: none; opacity: 0.82; background: rgb(var(--sim-rgb, 75 82 240) / 0.6); }
+.mock__action svg { width: 11px; height: 11px; }
+.mock__filter-btn {
+  padding: 0.2em 0.46em; font-family: var(--font-mono); font-size: 0.87em;
+   background: transparent; border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 5px;
+  color: rgb(255 255 255 / 0.66); cursor: pointer; transition: all var(--dur-fast);
+}
+.mock__filter-btn:hover { border-color: rgb(255 255 255 / 0.4); color: #ffffff; }
+.mock__filter-btn.is-active { background: rgb(255 255 255 / 0.12); border-color: var(--c-accent-bright); color: var(--c-accent-bright); }
+.mock__hotspot { cursor: pointer; border-bottom: 1px solid var(--c-accent-bright); transition: background var(--dur-fast); padding-inline: 0.15em; }
+.mock__hotspot:hover { background: rgb(var(--sim-rgb, 75 82 240) / 0.25); color: #ffffff; }
+.trace__row.is-clickable { cursor: pointer; transition: all var(--dur-fast); }
+.trace__row.is-clickable:hover { filter: brightness(1.25); transform: translateX(2px); }
+.trace__row.is-active { background: linear-gradient(90deg, rgb(var(--sim-rgb, 75 82 240) / 0.95), rgb(var(--sim-rgb, 75 82 240) / 0.35)); outline: 1px solid var(--c-accent-bright); }
+.checks li.is-clickable { cursor: pointer; padding: 0.3em 0.4em; transition: background var(--dur-fast); }
+.checks li.is-clickable:hover { background: rgb(255 255 255 / 0.05); }
+.checks li.is-checked { border-left: 2px solid var(--color-success); padding-left: 0.5em; }
+.mock-error {
+  height: 100%; display: grid; place-items: center; padding: 1rem; text-align: center;
+  background: var(--sim-fundo, #0f1130); color: rgb(255 255 255 / 0.66);
+  font-family: var(--font-mono); font-size: 0.95rem; 
+}
+
+/* Linhas de rastro e checklist (a marcação existia no template, o estilo base não) */
+.mock .trace { display: grid; gap: 0.3em; }
+.mock .trace__row {
+  --w: 100%; --x: 0%;
+  display: flex; justify-content: space-between; gap: 0.6em; align-items: center;
+  width: var(--w); margin-left: var(--x); padding: 0.28em 0.55em;
+  background: rgb(var(--sim-rgb, 75 82 240) / 0.28); border-left: 2px solid var(--c-accent-bright);
+  font-family: var(--font-mono); font-size: 0.87em;
+}
+.mock .trace__row b { font-weight: 400; color: rgb(255 255 255 / 0.7); }
+.mock .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2em; }
+.mock .checks li { display: flex; justify-content: space-between; gap: 0.6em; padding-block: 0.3em; border-bottom: 1px solid rgb(255 255 255 / 0.06); }
+.arch-wire { stroke: rgba(255, 255, 255, 0.16); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; }
+.arch-pulse-group { filter: drop-shadow(0 0 6px var(--c-accent-light)); }
+.arch-pulse-wire {
+  stroke: var(--c-accent-bright); stroke-width: 2.25; stroke-dasharray: 18 200;
+  stroke-linecap: round; fill: none;
+  animation: pipeline-flow 3.5s linear infinite;
+}
+.arch-pulse-wire--fast { animation-duration: 2.8s; }
+.arch-node {
+  fill: var(--n-150); stroke: var(--white-a24); stroke-width: 1;
+  transition: stroke 0.2s, fill 0.2s;
+}
+.arch-node:hover { stroke: var(--c-accent-bright); fill: var(--n-200); }
+.arch-node-active { stroke: var(--c-accent-light); fill: rgb(var(--sim-rgb, 9 67 160) / 0.25); }
+@keyframes pipeline-flow {
+  0% { stroke-dashoffset: 218; }
+  100% { stroke-dashoffset: 0; }
+}
+.pipeline-paused .arch-pulse-wire { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .arch-pulse-wire { animation: none; stroke-dasharray: none; opacity: 0.35; } }

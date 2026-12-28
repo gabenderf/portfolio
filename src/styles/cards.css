@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Cards de vidro e o feixe que percorre a borda.
+   Vidro cinza (a cor secundária) sobre o fundo animado; peças dentro de um painel só ganham borda e volume.
+   O feixe é desenhado por beams.ts e só existe no que está na tela.
+   ========================================================================== */
+[data-theme="light"] {
+  --placa: rgb(224 223 220 / 0.52); --placa-2: rgb(188 187 184 / 0.3); --placa-densa: rgb(227 226 223 / 0.74);
+  --f2: #ffb52e; --f3: #ff7a1f; --f4: #ff3b1f;
+}
+[data-theme="dark"] {
+  --placa: rgb(34 34 36 / 0.56); --placa-2: rgb(110 110 116 / 0.2); --placa-densa: rgb(38 38 40 / 0.78);
+  --f2: #ff4024; --f3: #ff8420; --f4: #ffd257;
+}
+
+/* ------------------------------------------------------------------ vidro */
+:is(.tools__grid li, .pan__track li, .card, .services, .viewer__box, .facts, .contact__row li a) { position: relative; isolation: isolate; }
+:is(.tools__grid li, .pan__track li, .services, .contact__row li a), .tools__grid li:first-child, .pan__track li:nth-child(even) {
+  background: var(--placa);
+  box-shadow: var(--borda), inset 0 -14px 24px -18px rgb(var(--luz) / var(--luz-c)), 0 24px 50px -28px rgb(var(--sombra) / calc(var(--gota) * 3.4));
+}
+/* Só as ferramentas desfocam: é onde o fogo passa forte por trás. Nas outras peças o fundo já é macio, e desfocar
+   placas grandes a cada quadro do fundo derrubava a rolagem em vídeo integrado. */
+.tools__grid li { -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+.card { background: var(--placa-densa); }
+.card__side { background: var(--placa-2); }
+.services__tabs button { background: var(--placa-2); box-shadow: inset 0 1px 1px rgb(var(--luz) / var(--luz-c)); }
+.services__tabs button:hover { background: var(--vidro-2); }
+.services__tabs button[aria-selected="true"], .facts { box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.55), inset 0 18px 26px -20px rgb(255 255 255 / 0.7), inset 0 -18px 30px -18px rgb(255 236 170 / 0.8), 0 26px 50px -26px rgb(242 90 27 / 0.6); }
+.contact__row li a:hover, .contact__row li a:hover span { background: none; color: var(--texto); }
+.contact__row li a:hover { background: var(--vidro-2); }
+
+/* ------------------------------------------------------------------ feixe na borda */
+/* desenhado em canvas por beams.ts, só no trecho aceso */
+.feixe { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+.facts { --f2: #ffe9b0; --f3: #fff6d6; --f4: #fffdf5; }
+/* ------------------------------------------------------------------ ferramentas: o feixe tem corpo e ilumina o que está em volta */
+.tools__grid li { --traco: 2px; transition: translate 0.5s var(--mola); }
+.tools__grid img { position: relative; }
+/* luz do cursor dentro do card */
+.tools__grid li::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(16rem circle at var(--lx, 50%) var(--ly, 50%), rgb(255 176 60 / 0.42), transparent 70%); }
+@media (hover: hover) {
+  .tools__grid li:hover { translate: 0 -5px; }
+  .tools__grid li:hover::before { opacity: 1; }
+}
+/* ------------------------------------------------------------------ baralho
+   Um vidro sobre o outro mostraria o texto do card de baixo. Então cada card é cortado na altura exata em que o próximo
+   o cobre: por trás do vidro fica sempre o fundo, e só a aba de cima continua à mostra.
+   Aqui o vidro não desfoca: as ondas atrás dele já são macias, e desfocar peças deste tamanho pesa na rolagem. */
+@media (min-width: 1000px) and (min-height: 700px) {
+  /* sem o inset, a linha do tempo descontaria o scroll-padding da página e o corte viria antes da hora */
+  .deck__cards { view-timeline-inset: 0px; --alto: min(46rem, calc(100svh - var(--nav) - 5.25rem)); --passo: calc(var(--alto) + 28vh); }
+  .card { background: var(--folha); }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .card { background: var(--placa-densa); box-shadow: 0 -6px 40px -8px rgb(var(--sombra) / var(--forca)); }
+      .deck__cards > li {
+        --cola: calc(var(--nav) + 1.25rem + var(--i) * 0.55rem);
+        animation: corta linear both; animation-timeline: --baralho;
+        animation-range: exit-crossing calc(var(--i) * var(--passo) + 28vh - var(--cola)) exit-crossing calc((var(--i) + 1) * var(--passo) - var(--cola) - 0.55rem);
+      }
+      .deck__cards > li:last-child { animation: none; }
+    }
+  }
+}
+@keyframes corta { from { clip-path: inset(-60px -60px 0 -60px); } to { clip-path: inset(-60px -60px calc(100% - 0.55rem - 6px) -60px); } }
+
+@media (prefers-reduced-transparency: reduce) {
+  .tools__grid li, .pan__track li, .card, .services, .contact__row li a { background: var(--folha); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tools__grid li, .pan__track li, .card, .services, .contact__row li a { background: var(--folha); }
+}

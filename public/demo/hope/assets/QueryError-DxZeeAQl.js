@@ -1,0 +1,1 @@
+import{Z as e,h as t,vt as n}from"./ui-Cd4xjYmi.js";var r=n();function i({what:n,onRetry:i}){return(0,r.jsx)(t,{tone:`crit`,title:`Não foi possível carregar ${n}.`,action:(0,r.jsx)(e,{size:`sm`,onClick:i,children:`Tentar de novo`}),children:`Confira a conexão. Se continuar, a fonte de dados pode estar fora do ar.`})}export{i as t};

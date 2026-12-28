@@ -1,0 +1,244 @@
+/**
+ * Fundo da página: folhas off-white sobrepostas, com fogo aceso nas frestas entre uma e outra.
+ * Cada folha tem borda, sombra própria e volume em cinza; o calor sai de baixo da borda e esfria até virar papel.
+ * CAP limita o calor onde há texto corrido: os tons até ali têm contraste garantido com as duas cores de texto.
+ */
+type Rgb = [number, number, number];
+/** Sombra, meio e luz do papel; depois brasa fraca, chama e núcleo do fogo. Tudo em #rrggbb (cores.css). */
+export type Tones = [deep: string, mid: string, high: string, fire1: string, fire2: string, fire3: string];
+const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Rgb;
+
+const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+const FRAG = `
+precision highp float;
+uniform vec2 uRes, uPointer;
+uniform float uTime, uScroll, uPress, uKick, uHero, uEnd, uZone;
+uniform vec3 uDeep, uMid, uHigh, uF1, uF2, uF3;
+const float S = .3;
+// Teto do calor onde há texto corrido: chega até a chama (segundo tom), nunca ao núcleo.
+const float CAP = .62;
+
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y);
+}
+vec3 burn(vec3 base, float t){
+  vec3 c = mix(base, uF1, smoothstep(0., .34, t));
+  c = mix(c, uF2, smoothstep(.34, .66, t));
+  return mix(c, uF3, smoothstep(.66, 1., t));
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy - .5 * uRes) / uRes.y;
+  float asp = uRes.x / uRes.y;
+  float px = 1.4 / uRes.y;
+  vec2 w = uv + vec2(0., -uScroll * .42);
+  // As folhas sobem da esquerda para a direita, na mesma diagonal da mesa de telas.
+  vec2 p = mat2(.927, -.375, .375, .927) * w;
+
+  // Onde pode haver fogo. Na abertura ele vem de baixo e da direita, longe do texto.
+  float wide = smoothstep(.9, 1.4, asp);
+  float slope = mix(-uv.y * 1.5 - .16, uv.x * .95 - uv.y * .62 - .05, wide);
+  float hero = smoothstep(-.1, .42, slope) * uHero;
+  float near = exp(-dot(uv - uPointer, uv - uPointer) * 7.) * uPress;
+  float n = noise(p * vec2(3.2, 5.) + vec2(uTime * .10, -uTime * .42)) * .62 + noise(p * vec2(7., 11.) + vec2(-uTime * .2, -uTime * .8)) * .38;
+  // Fora dela, brasas que passeiam pelas bordas, mais o calor do cursor e o do fim da página.
+  float drift = smoothstep(.5, .78, noise(p * vec2(1.1, 1.7) + vec2(uTime * .05, -uTime * .03)));
+  float rest = CAP * max(near, max(uEnd * smoothstep(-.25, .35, uv.x * .5 - uv.y * .7), max(drift * .8, uZone * (.62 + .5 * n))));
+  float heat = max(hero * (.85 + .6 * n), rest);
+  float top = max(CAP, smoothstep(0., .25, hero));
+
+  float k = floor(p.y / S);
+  vec3 col = uMid;
+  for (int i = 0; i < 6; i++) {
+    float j = k + 3. - float(i);
+    float r = hash(vec2(j, 7.31));
+    float x = p.x + r * 9.;
+    float a = sin(x * 1.35 + uTime * .13 + r * 6.28), b = sin(x * 2.9 - uTime * .19 + r * 12.);
+    float edge = (j + .5 + .62 * a + .2 * b + uKick * (.5 + r)) * S;
+    // A borda cede perto do cursor, como papel levantado pelo ar quente.
+    edge -= near * .05 * (.5 + r);
+    float d = p.y - edge;
+    float o = max(d, 0.);
+    // fora da folha: sombra e, por cima dela, o calor que escapa da fresta
+    vec3 under = mix(col, uDeep, (.62 * exp(-o * 34.) + .3 * exp(-o * 9.)));
+    // Perfil cheio perto da borda e que cai rápido: a chama tem corpo, e o amarelo não lava o papel.
+    float q = o * mix(20., 5., clamp(hero, 0., 1.)) * (.5 + 1.25 * n);
+    float t = heat * 1.12 * exp(-q * q * 1.3 - q * .35);
+    under = burn(under, clamp(t, 0., top));
+    // a folha: clara na borda, cinza conforme mergulha sob a próxima, com volume pela inclinação
+    float s = max(-d, 0.);
+    float slant = .62 * 1.35 * cos(x * 1.35 + uTime * .13 + r * 6.28) + .58 * cos(x * 2.9 - uTime * .19 + r * 12.);
+    vec3 sheet = mix(uHigh, uMid, clamp(smoothstep(0., S * 1.5, s) * .85 + slant * .2, 0., 1.));
+    sheet = mix(sheet, burn(sheet, .34), .7 * min(heat, 1.) * exp(-s * 26.));
+    col = mix(under, sheet, smoothstep(px, -px, d));
+  }
+  float g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
+  gl_FragColor = vec4(col + g / 140., 1.);
+}`;
+
+/** Fração da resolução em que o fundo é desenhado: o movimento é lento e o alívio na placa de vídeo é grande. */
+const SCALE = 0.8;
+
+export interface Waves {
+  tone: (tones: Tones) => void;
+  stop: () => void;
+}
+
+export function startWaves(canvas: HTMLCanvasElement, tones: Tones, still: boolean): Waves | null {
+  const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, powerPreference: "low-power" });
+  if (!gl) return null;
+  const program = gl.createProgram()!;
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, VERT],
+    [gl.FRAGMENT_SHADER, FRAG],
+  ] as const) {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    gl.attachShader(program, s);
+  }
+  gl.bindAttribLocation(program, 0, "p");
+  gl.linkProgram(program);
+
+  // O driver compila em paralelo: o fundo entra quando fica pronto, sem travar a entrada da página.
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  let running: Waves | null = null;
+  let wanted = tones;
+  let timer = 0;
+  const check = () => {
+    if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+      timer = window.setTimeout(check, 40);
+      return;
+    }
+    if (gl.getProgramParameter(program, gl.LINK_STATUS)) running = run(canvas, gl, program, wanted, still);
+    else console.error(gl.getProgramInfoLog(program));
+  };
+  timer = window.setTimeout(check, 40);
+  return {
+    tone: (t) => {
+      wanted = t;
+      running?.tone(t);
+    },
+    stop: () => {
+      clearTimeout(timer);
+      running?.stop();
+    },
+  };
+}
+
+function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, program: WebGLProgram, tones: Tones, still: boolean): Waves {
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const u = (name: string) => gl.getUniformLocation(program, name);
+  const at = { res: u("uRes"), pointer: u("uPointer"), trail: u("uTrail"), time: u("uTime"), scroll: u("uScroll"), press: u("uPress"), kick: u("uKick"), hero: u("uHero"), end: u("uEnd"), zone: u("uZone") };
+  const colors = ["uDeep", "uMid", "uHigh", "uF1", "uF2", "uF3"].map(u);
+  const paint = (t: Tones) => t.forEach((hex, i) => gl.uniform3fv(colors[i], rgb(hex)));
+
+  const pointer = { x: 0.4, y: 0.1, tx: 0.4, ty: 0.1, sx: 0.4, sy: 0.1, press: 0, want: 0 };
+  let vh = 1;
+  let scroll = window.scrollY;
+  let kick = 0;
+  let zone = 0;
+  let inZone = false;
+  let last = 0;
+  let frame = 0;
+
+  const draw = (now: number) => {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const y = window.scrollY;
+    kick += ((y - scroll) / vh - kick) * Math.min(1, dt * 5);
+    scroll += (y - scroll) * Math.min(1, dt * 9);
+    const ease = Math.min(1, dt * 5);
+    pointer.x += (pointer.tx - pointer.x) * ease;
+    pointer.y += (pointer.ty - pointer.y) * ease;
+    pointer.sx += (pointer.x - pointer.sx) * Math.min(1, dt * 1.6);
+    pointer.sy += (pointer.y - pointer.sy) * Math.min(1, dt * 1.6);
+    pointer.press += (pointer.want - pointer.press) * Math.min(1, dt * 2.4);
+    const left = (document.documentElement.scrollHeight - vh - scroll) / vh;
+    gl.uniform1f(at.time, still ? 12 : now / 1000);
+    gl.uniform1f(at.scroll, still ? 0 : scroll / vh);
+    gl.uniform1f(at.kick, still ? 0 : Math.max(-0.6, Math.min(0.6, kick * 0.5)));
+    // O fogo forte é só da abertura; no fim da página ele volta, fraco.
+    gl.uniform1f(at.hero, Math.max(0, 1 - (still ? y : scroll) / vh / 0.7));
+    gl.uniform1f(at.end, Math.max(0, 1 - left));
+    // Atrás das ferramentas o fogo cresce, para o vidro delas ter o que refratar.
+    zone = still ? Number(inZone) : zone + (Number(inZone) - zone) * Math.min(1, dt * 1.8);
+    gl.uniform1f(at.zone, zone);
+    gl.uniform1f(at.press, pointer.press);
+    gl.uniform2f(at.pointer, pointer.x, pointer.y);
+    gl.uniform2f(at.trail, pointer.sx, pointer.sy);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const loop = (now: number) => {
+    frame = requestAnimationFrame(loop);
+    // 30 quadros por segundo bastam para um movimento lento; a rolagem continua a cargo do navegador.
+    if (now - last < 30) return;
+    draw(now);
+  };
+  const resize = () => {
+    const w = window.innerWidth;
+    vh = window.innerHeight;
+    const scale = SCALE * Math.min(1, 1440 / w);
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(vh * scale);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(at.res, canvas.width, canvas.height);
+    draw(performance.now());
+  };
+  const move = (e: PointerEvent) => {
+    pointer.tx = (e.clientX - window.innerWidth / 2) / vh;
+    pointer.ty = -(e.clientY - vh / 2) / vh;
+    pointer.want = 1;
+  };
+  const leave = () => (pointer.want = 0);
+  const visible = () => {
+    cancelAnimationFrame(frame);
+    if (!document.hidden && !still) frame = requestAnimationFrame(loop);
+  };
+  // Com menos movimento não há animação: o fundo só é refeito quando a pessoa sai da abertura ou volta a ela.
+  const settled = still ? new IntersectionObserver(() => draw(performance.now()), { threshold: [0, 0.3, 0.6, 1] }) : null;
+
+  const warm = new IntersectionObserver(
+    ([e]) => {
+      inZone = e.isIntersecting;
+      if (still) draw(performance.now());
+    },
+    { rootMargin: "-25% 0px" },
+  );
+  const grid = document.querySelector("[data-brasa]");
+  if (grid) warm.observe(grid);
+
+  paint(tones);
+  resize();
+  canvas.dataset.on = "";
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", visible);
+  const top = document.querySelector(".hero");
+  if (top) settled?.observe(top);
+  if (!still) {
+    window.addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", leave);
+    visible();
+  }
+  return {
+    tone: (t) => {
+      paint(t);
+      draw(performance.now());
+    },
+    stop: () => {
+      cancelAnimationFrame(frame);
+      settled?.disconnect();
+      warm.disconnect();
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", move);
+      document.documentElement.removeEventListener("pointerleave", leave);
+      document.removeEventListener("visibilitychange", visible);
+    },
+  };
+}

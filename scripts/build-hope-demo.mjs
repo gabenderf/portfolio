@@ -8,7 +8,7 @@
 // os arquivos .env*.local, então nada de URL ou chave real entra no bundle.
 // Ao final, o script confere o resultado e falha se encontrar algo suspeito.
 import { execSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -38,6 +38,9 @@ execSync(`npx vite build --mode portfolio --base ${BASE} --outDir dist-portfolio
   stdio: "inherit",
 });
 
+// Autoria nos dados de demonstração: nome próprio seguido de "(demonstração)" vira "Liderança".
+const authorName = /(?!Você)\p{Lu}\p{Ll}+ \(demonstração\)/gu;
+
 // Conferência: nenhum sourcemap, nenhuma URL de projeto Supabase, nenhum JWT.
 const suspicious = [/[a-z0-9]{15,}\.supabase\.(co|in)/i,/eyJhbGciOi[A-Za-z0-9_-]{10,}/];
 function walk(dir) {
@@ -49,7 +52,9 @@ function walk(dir) {
 for (const file of walk(out)) {
   if (file.endsWith(".map")) rmSync(file);
   else if (/\.(js|html|css|json|webmanifest)$/.test(file)) {
-    const text = readFileSync(file, "utf8");
+    const original = readFileSync(file, "utf8");
+    const text = original.replace(authorName, "Liderança (demonstração)");
+    if (text !== original) writeFileSync(file, text);
     for (const re of suspicious) {
       if (re.test(text)) {
         console.error(`Conteúdo suspeito (${re}) em ${file}. Build abortado.`);
@@ -58,6 +63,38 @@ for (const file of walk(out)) {
     }
   }
 }
+
+// Relógio da demonstração: fora do expediente (noite, fim de semana, feriado) o painel mostraria um
+// galpão parado. Este script roda antes do app e leva o relógio para as 14h20 do último dia útil.
+const CLOCK = `(function () {
+  var HOLIDAYS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+  var Real = Date, DAY = 864e5, SP = 3 * 36e5; // São Paulo é UTC-3
+  function working(ms) {
+    var d = new Real(ms - SP), w = d.getUTCDay();
+    return w > 0 && w < 6 && HOLIDAYS.indexOf(d.toISOString().slice(5, 10)) < 0;
+  }
+  var now = Real.now(), hour = new Real(now - SP).getUTCHours();
+  if (working(now) && hour >= 10 && hour < 17) return;
+  var midnight = Math.floor((now - SP) / DAY) * DAY + SP;
+  if (hour < 10 || !working(now)) do { midnight -= DAY; } while (!working(midnight));
+  var offset = midnight + (14 * 60 + 20) * 6e4 - now;
+  function Demo() {
+    var a = arguments;
+    if (!new.target) return new Real(Real.now() + offset).toString();
+    return Reflect.construct(Real, a.length ? a : [Real.now() + offset], new.target);
+  }
+  Demo.prototype = Real.prototype;
+  Object.setPrototypeOf(Demo, Real);
+  Demo.now = function () { return Real.now() + offset; };
+  Real.prototype.constructor = Demo;
+  window.Date = Demo;
+})();
+`;
+writeFileSync(join(out, "demo-clock.js"), CLOCK);
+const indexPath = join(out, "index.html");
+const indexHtml = readFileSync(indexPath, "utf8");
+if (!indexHtml.includes("</title>")) throw new Error("index.html da demo sem <title>: não dá para incluir o relógio.");
+writeFileSync(indexPath, indexHtml.replace("</title>", `</title>\n    <script src="${BASE}demo-clock.js"></script>`));
 
 rmSync(dest, { recursive: true, force: true });
 cpSync(out, dest, { recursive: true });

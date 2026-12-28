@@ -1,32 +1,40 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gabriel · Operações, automação e IA</title>
-  <meta name="description" content="Portfólio de Gabriel: coordenador de operação digital que constrói, com IA, as ferramentas da operação. Plataforma de gestão com expedição, devoluções, conciliação da Shopee e etiquetas, extensão de Chrome para as bancadas, gateway da API oficial da Shopee e motor de previsão de término, com as telas reais em modo demonstração.">
+  <title>Gabriel Anderson Filho · Sistemas de operação feitos com IA</title>
+  <meta name="description" content="Coordeno a operação digital de uma distribuidora e construo, com IA, os sistemas que ela usa todo dia. O SaaS Hope reúne expedição, pedidos B2B, produção, etiquetas e conciliação da Shopee, e você pode usá-lo aqui mesmo.">
   <link rel="canonical" href="https://gabeand.ia.br/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:url" content="https://gabeand.ia.br/">
-  <meta property="og:title" content="Gabriel · Operações, automação e IA">
-  <meta property="og:description" content="Entendo o processo. Depois, construo a solução. Painéis, extensões e automações em uso numa operação real de e-commerce, com as telas reais para explorar.">
-  <meta property="og:image" content="https://gabeand.ia.br/og.png">
+  <meta property="og:title" content="Gabriel Anderson Filho · Sistemas de operação feitos com IA">
+  <meta property="og:description" content="Entendo o processo. Depois, construo a solução. Use o SaaS Hope no navegador: cinco módulos em operação real, com dados fictícios.">
+  <meta property="og:image" content="https://gabeand.ia.br/og.jpg">
+  <meta property="og:image:alt" content="Entendo o processo. Depois, construo a solução. Ao fundo, telas do SaaS Hope em perspectiva sobre folhas claras com fogo nas frestas.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@gbrandfl">
-  <meta name="theme-color" content="#13151a">
+  <meta name="theme-color" content="#f3f2ee">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@300;400;500;600&display=swap">
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet"></noscript>
+  <link rel="preload" href="/fonts/stack-notch-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/stack-text-v1.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // O claro é a identidade; o escuro só entra se a pessoa escolher. Antes da primeira pintura, para não piscar.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("tema"); } catch (e) {}
+      var root = document.documentElement;
+      root.dataset.theme = t === "dark" ? "dark" : "light";
+      // Quem chega por um link de seção precisa da página inteira montada para parar no lugar certo.
+      if (location.hash) root.dataset.inteira = "";
+    })();
+  </script>
 </head>
 <body>
   <div id="root"></div>
-  <noscript><style>[data-reveal],.split-word{opacity:1!important;translate:none!important;filter:none!important}</style></noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
