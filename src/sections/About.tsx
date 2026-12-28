@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { about, principles } from "../content/site";
 import { Words } from "../ui/Words";
 
@@ -25,17 +26,23 @@ export function About() {
             </li>
           ))}
         </ol>
-        <h2 className="about__rules">
-          <Words text={principles.title} />
-        </h2>
-        <ul className="rules">
-          {principles.items.map((p) => (
-            <li key={p.title}>
-              <h3>{p.title}</h3>
-              <p>{p.text}</p>
-            </li>
-          ))}
-        </ul>
+      </div>
+      <div className="rules" data-travessia>
+        <div className="rules__stage">
+          <h2>
+            <Words text={principles.title} />
+          </h2>
+          <ul>
+            {principles.items.map((p, i) => (
+              <li key={p.title} style={{ "--i": i } as CSSProperties}>
+                <div>
+                  <h3>{p.title}</h3>
+                  <p>{p.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

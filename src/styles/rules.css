@@ -1,0 +1,74 @@
+/* ==========================================================================
+   Regras: placas de vidro em profundidade que a rolagem atravessa, uma por vez.
+   Sem linha do tempo de rolagem, com menos movimento ou em tela muito baixa, vira um mosaico de placas parado.
+   ========================================================================== */
+.rules { margin-top: var(--vao); padding-bottom: var(--vao); }
+.rules__stage { width: 100%; max-width: 92rem; margin-inline: auto; padding-inline: var(--margem); }
+.rules h2 { max-width: 12em; }
+.rules ul { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; margin-top: clamp(2rem, 4vw, 3.5rem); }
+.rules li {
+  position: relative; isolation: isolate; grid-column: span 7; display: grid; align-items: end; min-height: 16rem;
+  padding: clamp(1.5rem, 3.2vw, 3rem); border-radius: var(--painel); background: var(--placa-densa);
+  box-shadow: var(--borda), inset 0 -14px 24px -18px rgb(var(--luz) / var(--luz-c)), 0 24px 50px -28px rgb(var(--sombra) / calc(var(--gota) * 3.4));
+}
+.rules li:nth-child(4n + 2), .rules li:nth-child(4n + 3) { grid-column: span 5; }
+.rules h3 { font-size: clamp(1.75rem, 2.8vw, 2.6rem); line-height: 1.08; letter-spacing: -0.04em; margin-bottom: 0.9rem; text-wrap: balance; }
+.rules p { color: var(--texto-2); max-width: 34em; }
+/* a última é a porta para o contato: acesa */
+.rules li:last-child {
+  --f2: #ffe9b0; --f3: #fff6d6; --f4: #fffdf5;
+  background: var(--fogo); color: var(--sobre-destaque);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.55), inset 0 18px 26px -20px rgb(255 255 255 / 0.7), inset 0 -18px 30px -18px rgb(255 236 170 / 0.8), 0 26px 50px -26px rgb(242 90 27 / 0.6);
+}
+.rules li:last-child p { color: inherit; }
+@media (max-width: 700px) {
+  .rules li:nth-child(n) { grid-column: 1 / -1; min-height: 0; }
+}
+@media (prefers-reduced-transparency: reduce) { .rules li:not(:last-child) { background: var(--folha); } }
+
+@media (prefers-reduced-motion: no-preference) and (min-height: 540px) {
+  @supports (animation-timeline: view()) {
+    /* O nome vai junto no atalho "animation": sem ele, o compactador do build troca a regra por "none". */
+    /* --passos também está em waves-engine.ts (STEPS) */
+    .rules { --passo: 72svh; --passos: 5.2; height: calc(100svh + var(--passo) * var(--passos)); padding: 0; view-timeline: --travessia; view-timeline-inset: 0px; }
+    .rules__stage { position: sticky; top: 0; max-width: none; padding: 0; height: 100svh; overflow: clip; pointer-events: none; }
+    .rules :is(h2, li) { position: absolute; }
+    .rules h2 {
+      left: calc(max(0px, (100% - 92rem) / 2) + var(--margem)); top: 50%; translate: 0 -50%; z-index: 9; font-size: clamp(2.9rem, 7.4vw, 7.5rem); line-height: 0.95; max-width: 9.5em; margin: 0;
+      animation: atravessa-titulo linear both; animation-timeline: --travessia; animation-range: contain 0% contain calc(var(--passo) * 0.62);
+    }
+    .rules ul { position: absolute; inset: 0; display: block; margin: 0; perspective: 1100px; perspective-origin: 50% 50%; }
+    .rules li {
+      --lado: 1; --foco: calc(var(--passo) * (var(--i) + 1));
+      inset: 0; margin: auto; translate: calc(var(--lado) * min(11vw, 12rem)) 1.5rem; z-index: calc(8 - var(--i));
+      width: min(46rem, 100% - var(--margem) * 2); height: fit-content; min-height: min(25rem, 58svh);
+      animation: atravessa linear both; animation-timeline: --travessia; animation-range: contain calc(var(--foco) - var(--passo) * 2.2) contain calc(var(--foco) + var(--passo) * 0.62);
+    }
+    .rules li:nth-child(odd) { --lado: -1; }
+    .rules li > div { animation: aparece linear both; animation-timeline: --travessia; animation-range: contain calc(var(--foco) - var(--passo) * 0.42) contain calc(var(--foco) - var(--passo) * 0.18); }
+    .rules h3 { font-size: clamp(2.1rem, 4.3vw, 4rem); line-height: 1; margin-bottom: 1.25rem; }
+    .rules p { font-size: clamp(1.0625rem, 1.35vw, 1.25rem); }
+    /* o contato começa a subir enquanto a última placa passa, e o título vem do fundo */
+    .contact { margin-top: calc(72svh * -0.75); }
+    .contact > .wrap > h2 { animation: emerge linear both; animation-timeline: view(); animation-range: entry 0% cover 48%; }
+    @media (max-width: 700px) {
+      .rules li { --lado: 0 !important; translate: 0 1.5rem; min-height: 21rem; }
+    }
+  }
+}
+@keyframes atravessa-titulo {
+  from { transform: perspective(1100px); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  60% { opacity: 1; }
+  to { transform: perspective(1100px) translateZ(560px); opacity: 0; }
+}
+@keyframes atravessa {
+  0% { transform: translateZ(-4200px) rotateY(calc(var(--lado) * -24deg)); opacity: 0; animation-timing-function: cubic-bezier(0.25, 0.5, 0.4, 1); }
+  18% { opacity: 1; }
+  72% { transform: translateZ(-30px) rotateY(calc(var(--lado) * -2deg)); animation-timing-function: linear; }
+  84% { transform: translateZ(20px); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  91% { opacity: 1; }
+  97% { opacity: 0; }
+  100% { transform: translateZ(620px) rotateY(calc(var(--lado) * 8deg)); opacity: 0; }
+}
+@keyframes aparece { from { opacity: 0; } }
+@keyframes emerge { from { transform: perspective(1100px) translateZ(-3200px); opacity: 0; } 35% { opacity: 1; } to { transform: none; } }

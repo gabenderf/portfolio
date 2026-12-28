@@ -5,6 +5,7 @@ import "./styles/site.css";
 import "./styles/vidro.css";
 import "./styles/cards.css";
 import "./styles/map.css";
+import "./styles/rules.css";
 import { App } from "./App";
 import { followLight } from "./effects/light";
 import { startTheme } from "./lib/theme";

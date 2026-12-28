@@ -6,6 +6,7 @@ import claudeCodeLogo from "../assets/tools/claude-code.svg";
 import codexLogo from "../assets/tools/codex.svg";
 import grokBotLogo from "../assets/tools/grok-bot.png";
 import t3CodeLogo from "../assets/tools/t3-code.svg";
+import type { BrandName } from "../ui/Brand";
 
 export const LINKS = {
   linkedin: "https://www.linkedin.com/in/gabrielandersonf/",
@@ -253,7 +254,7 @@ export const orchestration = {
   text:
     "Para coordenar modelos de fornecedores diferentes, uso o T3 Code, um painel de código aberto que controla vários agentes de programação num lugar só. " +
     "Utilizo modelos SOTA específicos para cada projeto, orquestrando para modelos mais rápidos, com melhor custo-benefício.",
-  linkLabel: "Conhecer o T3 Code",
+  linkLabel: "T3 Code no GitHub",
   href: "https://github.com/pingdotgg/t3code",
 };
 
@@ -313,13 +314,13 @@ export const about = {
   photoAlt: "Foto de Gabriel Anderson Filho",
 };
 
-export const contact = {
+export const contact: { title: string; lead: string; links: { label: string; detail: string; href: string; brand?: BrandName; download?: boolean }[] } = {
   title: "Vamos conversar?",
   lead:
     "Se a sua empresa tem processos que travam, dados em que ninguém confia ou trabalho manual demais, eu gosto desse tipo de problema. O jeito mais rápido de falar comigo é pelo LinkedIn.",
   links: [
-    { label: "GitHub", detail: "Código deste site e das versões de demonstração", href: LINKS.github },
-    { label: "X", detail: "O que estou construindo com IA, todo dia", href: LINKS.x },
+    { label: "GitHub", detail: "Código deste site e das versões de demonstração", href: LINKS.github, brand: "github" },
+    { label: "X", detail: "O que estou construindo com IA, todo dia", href: LINKS.x, brand: "x" },
     { label: "Currículo", detail: "PDF para salvar ou imprimir", href: LINKS.cv, download: true },
   ],
 };

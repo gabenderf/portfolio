@@ -1,4 +1,4 @@
-const CARDS = ".map, .tools__grid li, .pan__track li, .card, .services, .viewer__box, .facts, .contact__row li a";
+const CARDS = ".map, .tools__grid li, .pan__track li, .card, .services, .viewer__box, .facts, .rules li, .contact__row li a";
 /** Pontos por cometa, da cauda à cabeça. */
 const STEPS = 34;
 

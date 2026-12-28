@@ -12,7 +12,7 @@ const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
 const FRAG = `
 precision highp float;
 uniform vec2 uRes, uPointer;
-uniform float uTime, uScroll, uPress, uKick, uHero, uEnd, uZone;
+uniform float uTime, uScroll, uPress, uKick, uHero, uEnd, uZone, uRing, uRingPow;
 uniform vec3 uDeep, uMid, uHigh, uF1, uF2, uF3;
 const float S = .3;
 // Teto do calor onde há texto corrido: chega até a chama (segundo tom), nunca ao núcleo.
@@ -46,8 +46,15 @@ void main(){
   // Fora dela, brasas que passeiam pelas bordas, mais o calor do cursor e o do fim da página.
   float drift = smoothstep(.5, .78, noise(p * vec2(1.1, 1.7) + vec2(uTime * .05, -uTime * .03)));
   float rest = CAP * max(near, max(uEnd * smoothstep(-.25, .35, uv.x * .5 - uv.y * .7), max(drift * .8, uZone * (.62 + .5 * n))));
+  // Onda de calor que se abre do centro quando uma placa das regras é atravessada.
+  float ring = length(uv * vec2(.8, 1.)) - uRing;
+  float wave = exp(-ring * ring * 14.) * uRingPow;
+  rest = max(rest, CAP * min(1., wave * 1.5));
+  // Na última placa não há texto corrido na tela: o fogo passa do teto e engrossa, como na abertura.
+  float gate = clamp(uRingPow - 1., 0., 1.) * exp(-ring * ring * 5.);
+  rest = max(rest, gate * (.9 + .5 * n));
   float heat = max(hero * (.85 + .6 * n), rest);
-  float top = max(CAP, smoothstep(0., .25, hero));
+  float top = max(CAP, max(smoothstep(0., .25, hero), gate));
 
   float k = floor(p.y / S);
   vec3 col = uMid;
@@ -64,7 +71,7 @@ void main(){
     // fora da folha: sombra e, por cima dela, o calor que escapa da fresta
     vec3 under = mix(col, uDeep, (.62 * exp(-o * 34.) + .3 * exp(-o * 9.)));
     // Perfil cheio perto da borda e que cai rápido: a chama tem corpo, e o amarelo não lava o papel.
-    float q = o * mix(20., 5., clamp(hero, 0., 1.)) * (.5 + 1.25 * n);
+    float q = o * mix(20., 5., clamp(max(hero, gate), 0., 1.)) * (.5 + 1.25 * n);
     float t = heat * 1.12 * exp(-q * q * 1.3 - q * .35);
     under = burn(under, clamp(t, 0., top));
     // a folha: clara na borda, cinza conforme mergulha sob a próxima, com volume pela inclinação
@@ -128,6 +135,22 @@ export function startWaves(canvas: HTMLCanvasElement, tones: Tones, still: boole
   };
 }
 
+/** Onde está a onda de calor da travessia: uma por placa, e a última, maior, abre a passagem para o contato (rules.css). */
+function heatRing(el: HTMLElement, lag: number): [radius: number, power: number] {
+  const box = el.getBoundingClientRect();
+  const travel = box.height - window.innerHeight;
+  // Sem a versão em profundidade, a lista é curta e não há o que atravessar.
+  if (travel < window.innerHeight * 2) return [0, 0];
+  const passed = ((lag - box.top) / travel) * STEPS - 1.3;
+  if (passed < 0) return [0, 0];
+  const last = passed >= 3;
+  const t = last ? (passed - 3) / 1.5 : (passed % 1) / 0.75;
+  if (t >= 1) return [0, 0];
+  return [t * (last ? 1.5 : 1.1), Math.sin(Math.PI * Math.sqrt(t)) * (last ? 2 : 0.7)];
+}
+/** Comprimento da travessia em passos, igual a --passos em rules.css. */
+const STEPS = 5.2;
+
 function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, program: WebGLProgram, tones: Tones, still: boolean): Waves {
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -135,7 +158,7 @@ function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, program: WebG
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const u = (name: string) => gl.getUniformLocation(program, name);
-  const at = { res: u("uRes"), pointer: u("uPointer"), trail: u("uTrail"), time: u("uTime"), scroll: u("uScroll"), press: u("uPress"), kick: u("uKick"), hero: u("uHero"), end: u("uEnd"), zone: u("uZone") };
+  const at = { res: u("uRes"), pointer: u("uPointer"), trail: u("uTrail"), time: u("uTime"), scroll: u("uScroll"), press: u("uPress"), kick: u("uKick"), hero: u("uHero"), end: u("uEnd"), zone: u("uZone"), ring: u("uRing"), ringPow: u("uRingPow") };
   const colors = ["uDeep", "uMid", "uHigh", "uF1", "uF2", "uF3"].map(u);
   const paint = (t: Tones) => t.forEach((hex, i) => gl.uniform3fv(colors[i], rgb(hex)));
 
@@ -145,6 +168,7 @@ function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, program: WebG
   let kick = 0;
   let zone = 0;
   let inZone = false;
+  const crossing = document.querySelector<HTMLElement>("[data-travessia]");
   let last = 0;
   let frame = 0;
 
@@ -170,6 +194,9 @@ function run(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, program: WebG
     // Atrás das ferramentas o fogo cresce, para o vidro delas ter o que refratar.
     zone = still ? Number(inZone) : zone + (Number(inZone) - zone) * Math.min(1, dt * 1.8);
     gl.uniform1f(at.zone, zone);
+    const [ring, pow] = still || !crossing ? [0, 0] : heatRing(crossing, y - scroll);
+    gl.uniform1f(at.ring, ring);
+    gl.uniform1f(at.ringPow, pow);
     gl.uniform1f(at.press, pointer.press);
     gl.uniform2f(at.pointer, pointer.x, pointer.y);
     gl.uniform2f(at.trail, pointer.sx, pointer.sy);

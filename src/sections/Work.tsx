@@ -1,5 +1,6 @@
 import { orchestration, process, stack, tools } from "../content/site";
 import { PageFacts } from "./PageFacts";
+import { GitHubButton } from "../ui/Brand";
 import { Words } from "../ui/Words";
 
 /** Cinco etapas em ordem: a rolagem avança de uma para a outra, da esquerda para a direita. */
@@ -42,9 +43,7 @@ export function Work() {
           <div className="tools__orch">
             <h3>{orchestration.title}</h3>
             <p>{orchestration.text}</p>
-            <a className="textlink" href={orchestration.href} target="_blank" rel="noopener">
-              {orchestration.linkLabel}
-            </a>
+            <GitHubButton href={orchestration.href}>{orchestration.linkLabel}</GitHubButton>
           </div>
           <dl className="tools__stack">
             {stack.map((s) => (

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { integrations, ROUTES, SERVICES } from "../content/site";
+import { GitHubButton } from "../ui/Brand";
 import { Decisions } from "../ui/Decisions";
 import { useTabs } from "../ui/useTabs";
 import { SimFrame } from "../sims/SimFrame";
@@ -52,9 +53,7 @@ function Services() {
           <p>{service.text}</p>
           <Decisions key={service.id} items={service.decisions} />
           {service.repo ? (
-            <a className="textlink" href={service.repo} target="_blank" rel="noopener">
-              Ver o código de demonstração
-            </a>
+            <GitHubButton href={service.repo}>Ver código no GitHub</GitHubButton>
           ) : null}
         </div>
         <div className="services__demo">

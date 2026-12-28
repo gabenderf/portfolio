@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { MODULES, NEXT_MODULE, type Module } from "../content/modules";
 import { LINKS, saas } from "../content/site";
 import { openScreen } from "../demo/store";
+import { GitHubButton } from "../ui/Brand";
 import { Icon } from "../ui/Icon";
 import { MODULE_SHOT, shot } from "../assets/screens";
 import { useTheme } from "../lib/theme";
@@ -96,12 +97,10 @@ export function Modules() {
             </li>
           ))}
         </ol>
-        <p className="deck__next">
-          {NEXT_MODULE}{" "}
-          <a className="textlink" href={LINKS.saasRepo} target="_blank" rel="noopener">
-            Ver o código de demonstração
-          </a>
-        </p>
+        <div className="deck__next">
+          <GitHubButton href={LINKS.saasRepo}>Ver código no GitHub</GitHubButton>
+          <p>{NEXT_MODULE}</p>
+        </div>
       </div>
     </section>
   );
