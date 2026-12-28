@@ -1,10 +1,8 @@
 import { subscribeTick } from "../lib/ticker";
 
 const CARDS = ".map, .tools__grid li, .pan__track li, .card, .services, .viewer__box, .facts, .rules li, .contact__row li a";
-/** Segmentos do cometa (da cauda visível à cabeça). */
-const STEPS = 8;
-/** Amostras na tabela pré-calculada da borda arredondada. */
-const LUT_N = 256;
+/** Pontos por cometa, da cauda à cabeça (mesma fluidez suave do original). */
+const STEPS = 34;
 
 type Palette = { strokes: string[]; sprites: HTMLCanvasElement[] };
 type Beam = {
@@ -14,9 +12,14 @@ type Beam = {
   w: number;
   h: number;
   r: number;
+  bw: number;
+  bh: number;
+  cr: number;
+  sw: number;
+  sh: number;
+  arc: number;
   lap: number;
   length: number;
-  lut: Float32Array;
   live: boolean;
   speed: number;
   heads: number;
@@ -31,38 +34,86 @@ type Beam = {
   topEnd: number;
 };
 
+/** Buffer reutilizado para evitar alocações de tupla [x, y] a cada vértice. */
+export const pt = new Float64Array(2);
+
+/**
+ * Escreve em `out[0], out[1]` o ponto exato a uma distância `s` ao longo de uma borda arredondada
+ * no sentido horário: arcos circulares exatos nas curvas, zero trigonometria nas retas e zero alocações.
+ */
+export function sampleEdge(
+  s: number,
+  w: number,
+  h: number,
+  r: number,
+  sw: number,
+  sh: number,
+  arc: number,
+  lap: number,
+  ox: number,
+  oy: number,
+  out: Float64Array = pt,
+): void {
+  let d = ((s % lap) + lap) % lap;
+  if (d <= sw) {
+    out[0] = ox + r + d;
+    out[1] = oy;
+    return;
+  }
+  d -= sw;
+  if (r > 0 && d <= arc) {
+    const a = -Math.PI * 0.5 + d / r;
+    out[0] = ox + w - r + r * Math.cos(a);
+    out[1] = oy + r + r * Math.sin(a);
+    return;
+  }
+  d -= arc;
+  if (d <= sh) {
+    out[0] = ox + w;
+    out[1] = oy + r + d;
+    return;
+  }
+  d -= sh;
+  if (r > 0 && d <= arc) {
+    const a = d / r;
+    out[0] = ox + w - r + r * Math.cos(a);
+    out[1] = oy + h - r + r * Math.sin(a);
+    return;
+  }
+  d -= arc;
+  if (d <= sw) {
+    out[0] = ox + w - r - d;
+    out[1] = oy + h;
+    return;
+  }
+  d -= sw;
+  if (r > 0 && d <= arc) {
+    const a = Math.PI * 0.5 + d / r;
+    out[0] = ox + r + r * Math.cos(a);
+    out[1] = oy + h - r + r * Math.sin(a);
+    return;
+  }
+  d -= arc;
+  if (d <= sh) {
+    out[0] = ox;
+    out[1] = oy + h - r - d;
+    return;
+  }
+  d -= sh;
+  const a = Math.PI + (r > 0 ? d / r : 0);
+  out[0] = ox + r + r * Math.cos(a);
+  out[1] = oy + r + r * Math.sin(a);
+}
+
 /** Ponto a uma distância `s` do início, andando pela borda arredondada no sentido horário. */
 export function onEdge(s: number, w: number, h: number, r: number): [number, number] {
-  const arc = (Math.PI / 2) * r;
-  const sw = w - 2 * r;
-  const sh = h - 2 * r;
-  const total = 2 * (sw + sh) + 4 * arc;
-  let d = ((s % total) + total) % total;
-  if (d <= sw) return [r + d, 0];
-  d -= sw;
-  if (d <= arc) {
-    const a = -Math.PI / 2 + d / r;
-    return [w - r + r * Math.cos(a), r + r * Math.sin(a)];
-  }
-  d -= arc;
-  if (d <= sh) return [w, r + d];
-  d -= sh;
-  if (d <= arc) {
-    const a = d / r;
-    return [w - r + r * Math.cos(a), h - r + r * Math.sin(a)];
-  }
-  d -= arc;
-  if (d <= sw) return [w - r - d, h];
-  d -= sw;
-  if (d <= arc) {
-    const a = Math.PI / 2 + d / r;
-    return [r + r * Math.cos(a), h - r + r * Math.sin(a)];
-  }
-  d -= arc;
-  if (d <= sh) return [0, h - r - d];
-  d -= sh;
-  const a = Math.PI + d / r;
-  return [r + r * Math.cos(a), r + r * Math.sin(a)];
+  const cr = Math.min(r, w * 0.5, h * 0.5);
+  const sw = Math.max(0, w - 2 * cr);
+  const sh = Math.max(0, h - 2 * cr);
+  const arc = Math.PI * 0.5 * cr;
+  const lap = 2 * (sw + sh) + 4 * arc;
+  sampleEdge(s, w, h, cr, sw, sh, arc, lap, 0, 0, pt);
+  return [pt[0], pt[1]];
 }
 
 export type Rgb = [number, number, number];
@@ -94,22 +145,10 @@ export function sprite(color: Rgb, radius: number) {
   return c;
 }
 
-/** Preenche tabela uniforme de coordenadas (x, y) ao longo da borda arredondada. */
-export function buildEdgeLut(bw: number, bh: number, r: number, inset: number, n = LUT_N): { lut: Float32Array; lap: number } {
-  const lap = 2 * (bw + bh) - 8 * r + 2 * Math.PI * r;
-  const lut = new Float32Array((n + 1) * 2);
-  for (let i = 0; i <= n; i++) {
-    const [x, y] = onEdge((i / n) * lap, bw, bh, r);
-    lut[i * 2] = x + inset;
-    lut[i * 2 + 1] = y + inset;
-  }
-  return { lut, lap };
-}
-
 /**
- * Feixe que percorre a borda dos cards. Só cria canvas no que chega à tela, usa tabela de borda
- * pré-calculada (zero trigonometria e zero alocações por quadro), limpa só a área suja e compartilha
- * o relógio de 30 fps e a leitura de rolagem com os demais efeitos.
+ * Feixe que percorre a borda dos cards. Só cria canvas no que chega à tela, usa geometria exata
+ * sem alocações (curvas perfeitas nos cantos arredondados), limpa só a área suja e compartilha
+ * o relógio de 30 fps com os demais efeitos.
  */
 export function watchBeams() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -172,7 +211,7 @@ export function watchBeams() {
       const k = (i + 1) / STEPS;
       return css(c, Math.min(1, k * k * 1.15));
     });
-    const sprites = glow ? steps.filter((_, i) => i % 2 === 0).map((c) => sprite(c, glow)) : [];
+    const sprites = glow ? steps.filter((_, i) => i % 4 === 0).map((c) => sprite(c, glow)) : [];
     const pal: Palette = { strokes, sprites };
     paletteCache.set(key, pal);
     return pal;
@@ -180,7 +219,7 @@ export function watchBeams() {
 
   const fit = (b: Beam) => {
     if (!b.canvas || !b.ctx || !b.w || !b.h) return;
-    const dpr = Math.min(devicePixelRatio, 1.5);
+    const dpr = Math.min(devicePixelRatio, b.glow ? 2 : 1.5);
     const cw = Math.round(b.w * dpr);
     const ch = Math.round(b.h * dpr);
     if (b.canvas.width !== cw || b.canvas.height !== ch) {
@@ -191,14 +230,15 @@ export function watchBeams() {
     b.ctx.lineWidth = b.glow ? 2 : 1.75;
     b.ctx.lineCap = "butt";
     const inset = 0.9;
-    const bw = Math.max(4, b.w - 2 * inset);
-    const bh = Math.max(4, b.h - 2 * inset);
-    const r = Math.min(b.r, bw / 2, bh / 2);
-    const built = buildEdgeLut(bw, bh, r, inset, LUT_N);
-    b.lut = built.lut;
-    b.lap = built.lap;
-    b.length = Math.min(built.lap * 0.34, 560);
-    b.topEnd = (bw + Math.PI * r) / built.lap;
+    b.bw = Math.max(4, b.w - 2 * inset);
+    b.bh = Math.max(4, b.h - 2 * inset);
+    b.cr = Math.min(b.r, b.bw * 0.5, b.bh * 0.5);
+    b.sw = Math.max(0, b.bw - 2 * b.cr);
+    b.sh = Math.max(0, b.bh - 2 * b.cr);
+    b.arc = Math.PI * 0.5 * b.cr;
+    b.lap = 2 * (b.sw + b.sh) + 4 * b.arc;
+    b.length = Math.min(b.lap * 0.34, 560);
+    b.topEnd = (b.bw + Math.PI * b.cr) / b.lap;
     b.dirtyCount = 0;
   };
 
@@ -247,12 +287,13 @@ export function watchBeams() {
       }
     }
 
-    const { lut, lap, length, glow } = b;
-    const fracLen = length / lap;
-    const stepFrac = fracLen / STEPS;
+    const { bw, bh, cr, sw, sh, arc, lap, length, glow } = b;
+    const inset = 0.9;
+    const stepLen = length / STEPS;
     const pad = glow + 4;
 
     if (b.deckIndex >= 0 && deckStickyActive && deckStep && curY > deckTop + (b.deckIndex + 1) * deckStep - deckStick - 16) {
+      const fracLen = length / lap;
       const h0 = ((now * 0.001) / b.speed + b.offset) % 1;
       const tail0 = h0 - fracLen;
       const onTop = h0 <= b.topEnd + 0.04 || (tail0 < 0 && 1 + tail0 <= b.topEnd + 0.04) || h0 >= 0.94;
@@ -266,26 +307,24 @@ export function watchBeams() {
     let dc = 0;
 
     for (let n = 0; n < b.heads; n++) {
-      const headFrac = ((now * 0.001) / b.speed + b.offset + n / b.heads) % 1;
+      const head = (((now * 0.001) / b.speed + b.offset + n / b.heads) % 1) * lap;
       let minX = b.w;
       let minY = b.h;
       let maxX = 0;
       let maxY = 0;
 
-      // Halo suave das ferramentas: 4 carimbos em meia resolução escalados 2x (4x menos leitura de textura).
+      // Halo contínuo nas ferramentas (17 carimbos suaves de 92px em meia resolução).
       if (glow) {
         const dGlow = glow * 2;
         for (let i = 1; i < STEPS; i += 2) {
           const k = (i + 1) / STEPS;
-          const u = headFrac - fracLen * (1 - k);
-          const f = (((u % 1) + 1) % 1) * LUT_N;
-          const idx = (f | 0) << 1;
-          const frac = f - (f | 0);
-          const x = lut[idx] + (lut[idx + 2] - lut[idx]) * frac;
-          const y = lut[idx + 1] + (lut[idx + 3] - lut[idx + 1]) * frac;
+          const s = head - length * (1 - k);
+          sampleEdge(s, bw, bh, cr, sw, sh, arc, lap, inset, inset, pt);
+          const x = pt[0];
+          const y = pt[1];
           const a = 0.15 * k * k;
-          ctx.globalAlpha = 1 - Math.pow(1 - a, 5.2);
-          ctx.drawImage(pal.sprites[i >> 1], x - glow, y - glow, dGlow, dGlow);
+          ctx.globalAlpha = 1 - (1 - a) * (1 - a);
+          ctx.drawImage(pal.sprites[i >> 2], x - glow, y - glow, dGlow, dGlow);
           if (x < minX) minX = x;
           if (y < minY) minY = y;
           if (x > maxX) maxX = x;
@@ -294,18 +333,15 @@ export function watchBeams() {
         ctx.globalAlpha = 1;
       }
 
-      // Traço da borda com 3 vértices por segmento (curvas arredondadas intactas) e cor+alpha pré-calculados.
-      for (let i = 1; i < STEPS; i++) {
-        const fromFrac = headFrac - fracLen * (1 - i / STEPS);
+      // 34 passos × 3 subsegmentos diretamente no arco exato: curvas perfeitas e degradê sem degraus.
+      for (let i = 2; i < STEPS; i++) {
+        const from = head - length * (1 - i / STEPS);
         ctx.strokeStyle = pal.strokes[i];
         ctx.beginPath();
         for (let j = 0; j <= 3; j++) {
-          const u = fromFrac + stepFrac * (j / 3);
-          const f = (((u % 1) + 1) % 1) * LUT_N;
-          const idx = (f | 0) << 1;
-          const frac = f - (f | 0);
-          const px = lut[idx] + (lut[idx + 2] - lut[idx]) * frac;
-          const py = lut[idx + 1] + (lut[idx + 3] - lut[idx + 1]) * frac;
+          sampleEdge(from + (stepLen * j) / 3, bw, bh, cr, sw, sh, arc, lap, inset, inset, pt);
+          const px = pt[0];
+          const py = pt[1];
           if (j === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
           if (px < minX) minX = px;
@@ -396,9 +432,14 @@ export function watchBeams() {
       w: 0,
       h: 0,
       r: 0,
+      bw: 0,
+      bh: 0,
+      cr: 0,
+      sw: 0,
+      sh: 0,
+      arc: 0,
       lap: 0,
       length: 0,
-      lut: new Float32Array(0),
       live: false,
       speed: big ? 9 : tool ? 6 : 11,
       heads: big ? 2 : 1,

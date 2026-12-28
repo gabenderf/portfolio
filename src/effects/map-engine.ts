@@ -1,6 +1,6 @@
 import { EDGES, type NodeId } from "../content/site";
 import { subscribeTick } from "../lib/ticker";
-import { buildEdgeLut, css, onEdge, ramp, rgb, sprite, type Rgb } from "./beams";
+import { css, onEdge, pt, ramp, rgb, sampleEdge, sprite, type Rgb } from "./beams";
 
 /** Velocidade da luz na fibra (px/s), tempo contornando um bloco e intervalo entre uma leva e outra (s). */
 const SPEED = 430;
@@ -10,10 +10,8 @@ const TAIL = 130;
 const GLOW = 26;
 /** Folga das telas em volta do mapa, para o brilho não ser cortado na beirada (igual ao inset em map.css). */
 const MARGIN = 32;
-const COMET_STEPS = 12;
-const NODE_STEPS = 8;
-const WIRE_LUT_N = 64;
-const NODE_LUT_N = 128;
+const COMET_STEPS = 34;
+const WIRE_LUT_N = 128;
 
 type Point = [number, number];
 type Node = {
@@ -23,10 +21,13 @@ type Node = {
   y: number;
   w: number;
   h: number;
+  cr: number;
+  sw: number;
+  sh: number;
+  arc: number;
+  lap: number;
   start: number;
   from: number;
-  lap: number;
-  lut: Float32Array;
 };
 type Wire = { a: Node; b: Node; points: Point[]; lut: Float32Array; length: number; lit: boolean };
 
@@ -67,7 +68,7 @@ function curve(a: Node, b: Node): Point[] {
   return out;
 }
 
-/** Reamostra uma curva em pontos igualmente espaçados por comprimento de arco: consulta em O(1). */
+/** Reamostra uma curva em pontos igualmente espaçados por comprimento de arco: consulta exata em O(1). */
 function buildWireLut(pts: Point[], n = WIRE_LUT_N): { lut: Float32Array; length: number } {
   const cum = new Float32Array(pts.length);
   let total = 0;
@@ -97,7 +98,8 @@ function buildWireLut(pts: Point[], n = WIRE_LUT_N): { lut: Float32Array; length
 
 /**
  * Fibras e luz do mapa. A tela de baixo guarda os tubos e só é refeita quando a rota, o tamanho ou o tema mudam;
- * a de cima desenha a luz no relógio compartilhado de 30 fps, usando tabelas pré-calculadas e Path2D em cache.
+ * a de cima desenha a luz no relógio compartilhado de 30 fps, usando 34 passos com geometria exata nas curvas
+ * dos blocos, LUT densa nas fibras e Path2D de recorte em cache.
  */
 export function startMap(box: HTMLElement): MapEngine | null {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -119,8 +121,8 @@ export function startMap(box: HTMLElement): MapEngine | null {
   let clipPath: Path2D | null = null;
   let size: Point = [0, 0];
   let radius = 12;
+  let colorStrings: string[] = [];
   let wireStrokes: string[] = [];
-  let nodeColors: string[] = [];
   let sprites: HTMLCanvasElement[] = [];
   let end: Node | null = null;
   let t0 = 0;
@@ -128,15 +130,13 @@ export function startMap(box: HTMLElement): MapEngine | null {
   let beat = -1;
   let unsubTick: (() => void) | null = null;
 
-  const perimeter = (n: Node) => 2 * (n.w + n.h) - 8 * radius + 2 * Math.PI * radius;
-
   /** Posição, na borda do bloco, mais próxima de um ponto. */
   const edgeAt = (n: Node, p: Point) => {
-    const total = perimeter(n);
+    const total = n.lap;
     let best = 0;
     let near = Infinity;
     for (let s = 0; s < total; s += 4) {
-      const [x, y] = onEdge(s, n.w, n.h, radius);
+      const [x, y] = onEdge(s, n.w, n.h, n.cr);
       const d = (x + n.x - p[0]) ** 2 + (y + n.y - p[1]) ** 2;
       if (d < near) [near, best] = [d, s];
     }
@@ -152,7 +152,14 @@ export function startMap(box: HTMLElement): MapEngine | null {
     box.querySelectorAll<HTMLElement>(".map__node").forEach((el) => {
       if (!el.offsetWidth) return;
       const id = el.dataset.id as NodeId;
-      nodes.set(id, { id, el, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, start: 0, from: 0, lap: 0, lut: new Float32Array(0) });
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const cr = Math.min(radius, w * 0.5, h * 0.5);
+      const sw = Math.max(0, w - 2 * cr);
+      const sh = Math.max(0, h - 2 * cr);
+      const arc = Math.PI * 0.5 * cr;
+      const lap = 2 * (sw + sh) + 4 * arc;
+      nodes.set(id, { id, el, x: el.offsetLeft, y: el.offsetTop, w, h, cr, sw, sh, arc, lap, start: 0, from: 0 });
     });
 
     wires = EDGES.flatMap(([a, b]) => {
@@ -177,20 +184,9 @@ export function startMap(box: HTMLElement): MapEngine | null {
       if (!end || w.b.start > end.start) end = w.b;
     }
 
-    // Pré-calcula tabela de borda apenas para os nós ativos (que recebem contorno animado).
     litNodes = [];
     nodes.forEach((n) => {
-      if (!path.has(n.id) || n === end) return;
-      const r = Math.min(radius, n.w / 2, n.h / 2);
-      const built = buildEdgeLut(n.w, n.h, r, 0, NODE_LUT_N);
-      // Soma deslocamento do bloco direto na tabela.
-      for (let i = 0; i < built.lut.length; i += 2) {
-        built.lut[i] += n.x;
-        built.lut[i + 1] += n.y;
-      }
-      n.lut = built.lut;
-      n.lap = built.lap;
-      litNodes.push(n);
+      if (path.has(n.id) && n !== end) litNodes.push(n);
     });
 
     // Pré-constrói Path2D de recorte ao redor dos blocos (uma vez por build, não a cada quadro).
@@ -203,11 +199,11 @@ export function startMap(box: HTMLElement): MapEngine | null {
     const read = (v: string) => style.getPropertyValue(v).trim();
     const tones: Rgb[] = ["--f2", "--f3", "--f4"].map((v) => rgb(read(v)));
     const colors = ramp(tones, COMET_STEPS);
+    colorStrings = colors.map((c) => css(c));
     wireStrokes = colors.map((c, i) => css(c, (i + 1) / COMET_STEPS));
-    nodeColors = ramp(tones, NODE_STEPS).map((c) => css(c));
-    sprites = colors.filter((_, i) => i % 2 === 0).map((c) => sprite(c, GLOW));
+    sprites = colors.filter((_, i) => i % 4 === 0).map((c) => sprite(c, GLOW));
 
-    const dpr = Math.min(devicePixelRatio, 1.5);
+    const dpr = Math.min(devicePixelRatio, 2);
     for (const [c, x] of [[tubes, back], [light, ctx]] as const) {
       c.width = Math.round((size[0] + 2 * MARGIN) * dpr);
       c.height = Math.round((size[1] + 2 * MARGIN) * dpr);
@@ -243,11 +239,12 @@ export function startMap(box: HTMLElement): MapEngine | null {
     back.restore();
   };
 
-  /** Desenha um cometa percorrendo uma fibra (O(1) por ponto via LUT). */
+  /** Desenha um cometa percorrendo uma fibra (34 passos suaves, O(1) por ponto via LUT densa). */
   const drawWireComet = (w: Wire, head: number) => {
     const { lut, length } = w;
     if (length <= 0) return;
     const invLen = WIRE_LUT_N / length;
+    const dGlow = GLOW * 2;
     let prevValid = false;
     let prevX = 0;
     let prevY = 0;
@@ -274,10 +271,10 @@ export function startMap(box: HTMLElement): MapEngine | null {
       const py = lut[idx + 1] + (lut[idx + 3] - lut[idx + 1]) * frac;
       const k = i / COMET_STEPS;
       if (prevValid) {
-        if (i % 3 === 0) {
+        if ((i & 1) === 0) {
           const a = 0.2 * k * k;
-          ctx.globalAlpha = 1 - Math.pow(1 - a, 5.5);
-          ctx.drawImage(sprites[(i - 1) >> 1], px - GLOW, py - GLOW, GLOW * 2, GLOW * 2);
+          ctx.globalAlpha = 1 - (1 - a) * (1 - a);
+          ctx.drawImage(sprites[(i - 1) >> 2], px - GLOW, py - GLOW, dGlow, dGlow);
           ctx.globalAlpha = 1;
         }
         ctx.strokeStyle = wireStrokes[i - 1];
@@ -293,55 +290,38 @@ export function startMap(box: HTMLElement): MapEngine | null {
     }
   };
 
-  /** Desenha um cometa contornando um nó (O(1) por ponto via LUT do nó). */
+  /** Desenha um cometa contornando um nó: 34 passos × 3 subsegmentos no arco circular exato (sem cortes nas curvas). */
   const drawNodeComet = (n: Node, runHalf: number, tail: number, way: number, fade: number) => {
-    const { lut, lap, from } = n;
+    const { x, y, w, h, cr, sw, sh, arc, lap, from } = n;
     if (lap <= 0) return;
-    const invLap = 1 / lap;
-    let prevValid = false;
-    let prevX = 0;
-    let prevY = 0;
-    const s0 = runHalf - tail;
-    if (s0 >= 0) {
-      const u = (from + way * s0) * invLap;
-      const f = (((u % 1) + 1) % 1) * NODE_LUT_N;
-      const idx = (f | 0) << 1;
-      const frac = f - (f | 0);
-      prevX = lut[idx] + (lut[idx + 2] - lut[idx]) * frac;
-      prevY = lut[idx + 1] + (lut[idx + 3] - lut[idx + 1]) * frac;
-      prevValid = true;
-    }
+    const dGlow = GLOW * 2;
+    const step = tail / COMET_STEPS;
 
-    for (let i = 1; i <= NODE_STEPS; i++) {
-      const s = runHalf - tail * (1 - i / NODE_STEPS);
-      if (s < 0) {
-        prevValid = false;
-        continue;
+    for (let i = 1; i <= COMET_STEPS; i++) {
+      const sEnd = runHalf - tail * (1 - i / COMET_STEPS);
+      if (sEnd <= 0) continue;
+      const sStart = Math.max(0, sEnd - step);
+      const span = sEnd - sStart;
+      if (span <= 0) continue;
+      const k = i / COMET_STEPS;
+
+      if ((i & 1) === 0) {
+        sampleEdge(from + way * sEnd, w, h, cr, sw, sh, arc, lap, x, y, pt);
+        const a = 0.13 * k * k * fade;
+        ctx.globalAlpha = 1 - (1 - a) * (1 - a);
+        ctx.drawImage(sprites[(i - 1) >> 2], pt[0] - GLOW, pt[1] - GLOW, dGlow, dGlow);
       }
-      const u = (from + way * s) * invLap;
-      const f = (((u % 1) + 1) % 1) * NODE_LUT_N;
-      const idx = (f | 0) << 1;
-      const frac = f - (f | 0);
-      const px = lut[idx] + (lut[idx + 2] - lut[idx]) * frac;
-      const py = lut[idx + 1] + (lut[idx + 3] - lut[idx + 1]) * frac;
-      const k = i / NODE_STEPS;
-      if (prevValid) {
-        if (i >= 3 && (i & 1) === 1) {
-          const a = 0.13 * k * k * fade;
-          ctx.globalAlpha = 1 - Math.pow(1 - a, 5.5);
-          ctx.drawImage(sprites[Math.min(sprites.length - 1, Math.floor((k * (COMET_STEPS - 1)) / 2))], px - GLOW, py - GLOW, GLOW * 2, GLOW * 2);
-        }
-        ctx.globalAlpha = k * fade;
-        ctx.strokeStyle = nodeColors[i - 1];
-        ctx.lineWidth = 2.5 * (0.45 + 0.55 * k);
-        ctx.beginPath();
-        ctx.moveTo(prevX, prevY);
-        ctx.lineTo(px, py);
-        ctx.stroke();
+
+      ctx.globalAlpha = k * fade;
+      ctx.strokeStyle = colorStrings[i - 1];
+      ctx.lineWidth = 2.5 * (0.45 + 0.55 * k);
+      ctx.beginPath();
+      for (let j = 0; j <= 3; j++) {
+        sampleEdge(from + way * (sStart + (span * j) / 3), w, h, cr, sw, sh, arc, lap, x, y, pt);
+        if (j === 0) ctx.moveTo(pt[0], pt[1]);
+        else ctx.lineTo(pt[0], pt[1]);
       }
-      prevX = px;
-      prevY = py;
-      prevValid = true;
+      ctx.stroke();
     }
   };
 
