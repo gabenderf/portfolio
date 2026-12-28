@@ -46,23 +46,23 @@
    Um vidro sobre o outro mostraria o texto do card de baixo. Então cada card é cortado na altura exata em que o próximo
    o cobre: por trás do vidro fica sempre o fundo, e só a aba de cima continua à mostra.
    Aqui o vidro não desfoca: as ondas atrás dele já são macias, e desfocar peças deste tamanho pesa na rolagem. */
-@media (min-width: 1000px) and (min-height: 700px) {
+@media (min-width: 1200px) and (min-height: 540px), (min-width: 1000px) and (min-height: 660px) {
   /* sem o inset, a linha do tempo descontaria o scroll-padding da página e o corte viria antes da hora */
-  .deck__cards { view-timeline-inset: 0px; --alto: min(46rem, calc(100svh - var(--nav) - 5.25rem)); --passo: calc(var(--alto) + 28vh); }
+  .deck__cards { view-timeline-inset: 0px; --passo: calc(var(--alto) + 28vh); }
   .card { background: var(--folha); }
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .card { background: var(--placa-densa); box-shadow: 0 -6px 40px -8px rgb(var(--sombra) / var(--forca)); }
       .deck__cards > li {
-        --cola: calc(var(--nav) + 1.25rem + var(--i) * 0.55rem);
+        --cola: calc(var(--topo) + var(--i) * var(--aba));
         animation: corta linear both; animation-timeline: --baralho;
-        animation-range: exit-crossing calc(var(--i) * var(--passo) + 28vh - var(--cola)) exit-crossing calc((var(--i) + 1) * var(--passo) - var(--cola) - 0.55rem);
+        animation-range: exit-crossing calc(var(--i) * var(--passo) + 28vh - var(--cola)) exit-crossing calc((var(--i) + 1) * var(--passo) - var(--cola) - var(--aba));
       }
       .deck__cards > li:last-child { animation: none; }
     }
   }
 }
-@keyframes corta { from { clip-path: inset(-60px -60px 0 -60px); } to { clip-path: inset(-60px -60px calc(100% - 0.55rem - 6px) -60px); } }
+@keyframes corta { from { clip-path: inset(-60px -60px 0 -60px); } to { clip-path: inset(-60px -60px calc(100% - var(--aba) - 6px) -60px); } }
 
 @media (prefers-reduced-transparency: reduce) {
   .tools__grid li, .pan__track li, .card, .services, .contact__row li a { background: var(--folha); }

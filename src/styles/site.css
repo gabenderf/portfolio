@@ -150,7 +150,6 @@ h2 { font-size: clamp(2.25rem, 5.6vw, 5.5rem); line-height: 1; letter-spacing: -
 /* ------------------------------------------------------------------ módulos: baralho */
 .deck { padding-bottom: var(--vao); }
 .deck__cards { display: grid; gap: 1.5rem; }
-.deck__cards > li { scroll-margin-top: calc(var(--nav) + 1rem); }
 .card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); height: 100%; border-radius: var(--painel); background: var(--folha); overflow: hidden; }
 .card__copy { display: flex; flex-direction: column; padding: clamp(1.5rem, 2.6vw, 2.75rem); min-width: 0; }
 .card h3 { font-size: clamp(2.1rem, 3.7vw, 3.75rem); line-height: 1; letter-spacing: -0.045em; }
@@ -304,11 +303,14 @@ h2 { font-size: clamp(2.25rem, 5.6vw, 5.5rem); line-height: 1; letter-spacing: -
 @keyframes assenta { from { transform: perspective(1500px) translateY(3rem) rotateX(34deg) scale(0.86); } to { transform: none; } }
 @keyframes chega { from { opacity: 0; transform: translateY(3.5rem); } }
 
-@media (min-width: 1000px) and (min-height: 700px) {
-  .deck__cards { gap: 0; view-timeline: --baralho; }
-  .deck__cards > li { position: sticky; top: calc(var(--nav) + 1.25rem + var(--i) * 0.55rem); height: min(46rem, calc(100svh - var(--nav) - 5.25rem)); margin-bottom: 28vh; }
+/* A altura útil de um notebook, já sem as barras do navegador, vai de uns 550 a 750 px: o efeito precisa caber ali. */
+@media (min-width: 1200px) and (min-height: 540px), (min-width: 1000px) and (min-height: 660px) {
+  /* --topo: onde o primeiro card gruda; --aba: quanto de cada card coberto fica à mostra. cards.css usa as mesmas medidas. */
+  .deck__cards { --topo: calc(var(--nav) + 1.25rem); --aba: 0.55rem; --alto: min(46rem, calc(100svh - var(--topo) - 4rem)); gap: 0; view-timeline: --baralho; }
+  .deck__cards > li { position: sticky; top: calc(var(--topo) + var(--i) * var(--aba)); height: var(--alto); margin-bottom: 28vh; scroll-margin-top: calc(var(--topo) + var(--i) * var(--aba) - var(--nav) - 1.5rem); }
   .deck__cards > li:last-child { margin-bottom: 0; }
-  .card { box-shadow: 0 -10px 50px rgb(var(--sombra) / var(--forca)); transform-origin: 50% 0; }
+  /* sem o mínimo zero, a imagem impõe a própria altura e empurra o texto para fora do card */
+  .card { grid-template-rows: minmax(0, 1fr); box-shadow: 0 -10px 50px rgb(var(--sombra) / var(--forca)); transform-origin: 50% 0; }
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .card { --de: calc((var(--i) + 0.4) / var(--n) * 100%); animation: recua linear both; animation-timeline: --baralho; animation-range: exit-crossing var(--de) exit-crossing 100%; }
@@ -319,9 +321,34 @@ h2 { font-size: clamp(2.25rem, 5.6vw, 5.5rem); line-height: 1; letter-spacing: -
       .pan__view { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; padding-top: var(--nav); padding-bottom: 0; overflow: clip; }
       .pan .head { margin-inline: auto; }
       .pan__track { width: max-content; overflow: visible; animation: anda linear both; animation-timeline: --etapas; animation-range: contain 4% contain 96%; }
-      .pan__track li { min-height: min(22rem, 44vh); }
+      .pan__track li { min-height: min(22rem, 40svh); }
     }
   }
+}
+/* Tela baixa: o mesmo card, com o texto em duas colunas e medidas menores, para nada ficar cortado. */
+@media (min-width: 1200px) and (min-height: 540px) and (max-height: 899px), (min-width: 1000px) and (min-height: 660px) and (max-height: 899px) {
+  .deck__cards { --topo: 4.6rem; --aba: 0.35rem; --alto: calc(100svh - var(--topo) - 2.75rem); }
+  .card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .card__copy { padding: clamp(1.1rem, 3svh, 2rem) clamp(1.25rem, 2vw, 2rem); }
+  .card h3 { font-size: clamp(1.75rem, 5.6svh, 3rem); }
+  .card__headline { margin-top: 0.5rem; font-size: clamp(1.0313rem, 2.4svh, 1.25rem); }
+  .card .seg { margin-block: clamp(0.7rem, 2.2svh, 1.25rem); }
+  .card__text { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.6rem, 1.9svh, 1.1rem) 1.5rem; align-content: start; min-height: 0; overflow-y: auto; font-size: clamp(0.9063rem, 2.1svh, 1rem); line-height: 1.42; }
+  .card__text > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .card__since { padding-top: 0.6rem; font-size: 0.875rem; }
+  .card__side { gap: clamp(0.75rem, 2svh, 1.25rem); padding-block: clamp(1rem, 3svh, 1.75rem); }
+  .pan .head { margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
+  .pan .head h2 { font-size: min(5.6vw, 9.5svh); }
+  .pan__track li { min-height: 0; gap: clamp(1.25rem, 5svh, 2.5rem); padding: clamp(1.25rem, 3.6svh, 2.25rem); }
+  .pan__track h3 { font-size: min(3.9vw, 6.8svh); }
+}
+@media (min-width: 1200px) and (min-height: 540px) and (max-height: 609px) {
+  .card { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); }
+  .card__copy { padding-block: 0.9rem; }
+  .card .seg { margin-block: 0.6rem; }
+  .card .seg button { padding-block: 0.3rem; }
+  .card__text { line-height: 1.36; }
+  .card__since { padding-top: 0.4rem; line-height: 1.36; }
 }
 @keyframes recua { to { transform: scale(calc(1 - (var(--n) - var(--i)) * 0.014)); } }
 @keyframes anda { to { transform: translateX(calc(-100% + 100vw)); } }
