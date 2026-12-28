@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { MODULES } from "../content/modules";
 import { LINKS, nav } from "../content/site";
 import { openScreen } from "../demo/store";
+import { revealAllSections } from "../lib/revealSections";
 
 interface Item {
   label: string;
@@ -14,7 +15,15 @@ const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 
 const ITEMS: Item[] = [
   ...MODULES.flatMap((m) => m.screens.map((s) => ({ label: s.label, group: m.name, text: s.text, run: () => openScreen(s.path) }))),
-  ...nav.map((l) => ({ label: l.label, group: "Nesta página", text: "", run: () => document.querySelector(l.href)?.scrollIntoView() })),
+  ...nav.map((l) => ({
+    label: l.label,
+    group: "Nesta página",
+    text: "",
+    run: () => {
+      if (l.href !== "#topo") revealAllSections();
+      document.querySelector(l.href)?.scrollIntoView();
+    },
+  })),
   { label: "LinkedIn", group: "Contato", text: "", run: () => window.open(LINKS.linkedin, "_blank", "noopener") },
   { label: "GitHub", group: "Contato", text: "", run: () => window.open(LINKS.github, "_blank", "noopener") },
 ];

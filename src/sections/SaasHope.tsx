@@ -4,7 +4,6 @@ import { saas } from "../content/site";
 import { HOPE_BASE, HopeFrame, seedSession } from "../demo/HopeFrame";
 import { closeScreen, demoHash, openScreen, pathFromHash, showScreen, useDemo } from "../demo/store";
 import { Icon } from "../ui/Icon";
-import { useNear } from "../ui/useNear";
 import { Words } from "../ui/Words";
 
 export function SaasHope() {
@@ -15,8 +14,36 @@ export function SaasHope() {
   const rail = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const near = useNear(stage, "200px 0px");
+  const [near, setNear] = useState(false);
+  const [inView, setInView] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // Só ativa ou acorda o iframe após a seção assentar na tela (~160 ms), evitando travar rolagem rápida por cima dela.
+  // Ao sair da tela, pausa imediatamente (0 ms). Se o usuário ampliar, acorda na hora.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    let timer = 0;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        clearTimeout(timer);
+        if (e.isIntersecting) {
+          timer = window.setTimeout(() => {
+            setNear(true);
+            setInView(true);
+          }, 160);
+        } else {
+          setInView(false);
+        }
+      },
+      { rootMargin: "40px 0px" },
+    );
+    io.observe(el);
+    return () => {
+      clearTimeout(timer);
+      io.disconnect();
+    };
+  }, []);
 
   // Link direto para uma tela: #demo/conciliacao/semana
   useEffect(() => {
@@ -133,7 +160,7 @@ export function SaasHope() {
                     <Icon name={expanded ? "close" : "expand"} /> <span>{expanded ? "Fechar" : "Ampliar"}</span>
                   </button>
                 </div>
-                <HopeFrame path={path} title={`SaaS Hope: ${module.name}, ${screen.label}`} active={near || expanded} onNavigate={showScreen} />
+                <HopeFrame path={path} title={`SaaS Hope: ${module.name}, ${screen.label}`} active={near || expanded} visible={inView || expanded} onNavigate={showScreen} />
               </div>
             </dialog>
           </div>

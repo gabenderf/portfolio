@@ -1,179 +1,438 @@
-const CARDS = ".map, .tools__grid li, .pan__track li, .card, .services, .viewer__box, .facts, .rules li, .contact__row li a";
-/** Pontos por cometa, da cauda à cabeça. */
-const STEPS = 34;
+import { subscribeTick } from "../lib/ticker";
 
-type Beam = { card: HTMLElement; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; w: number; h: number; r: number; live: boolean; lap: number; heads: number; glow: number; offset: number; colors: string[]; sprites: HTMLCanvasElement[] };
+const CARDS = ".map, .tools__grid li, .pan__track li, .card, .services, .viewer__box, .facts, .rules li, .contact__row li a";
+/** Segmentos do cometa (da cauda visível à cabeça). */
+const STEPS = 8;
+/** Amostras na tabela pré-calculada da borda arredondada. */
+const LUT_N = 256;
+
+type Palette = { strokes: string[]; sprites: HTMLCanvasElement[] };
+type Beam = {
+  card: HTMLElement;
+  canvas: HTMLCanvasElement | null;
+  ctx: CanvasRenderingContext2D | null;
+  w: number;
+  h: number;
+  r: number;
+  lap: number;
+  length: number;
+  lut: Float32Array;
+  live: boolean;
+  speed: number;
+  heads: number;
+  glow: number;
+  offset: number;
+  pal: Palette | null;
+  dirty: Float32Array;
+  dirtyCount: number;
+  isBright: boolean;
+  ruleIndex: number;
+  deckIndex: number;
+  topEnd: number;
+};
 
 /** Ponto a uma distância `s` do início, andando pela borda arredondada no sentido horário. */
 export function onEdge(s: number, w: number, h: number, r: number): [number, number] {
   const arc = (Math.PI / 2) * r;
-  const sides = [w - 2 * r, arc, h - 2 * r, arc, w - 2 * r, arc, h - 2 * r, arc];
-  const total = sides.reduce((a, b) => a + b);
+  const sw = w - 2 * r;
+  const sh = h - 2 * r;
+  const total = 2 * (sw + sh) + 4 * arc;
   let d = ((s % total) + total) % total;
-  let i = 0;
-  while (d > sides[i] && i < 7) d -= sides[i++];
-  const turn = (cx: number, cy: number, from: number): [number, number] => [cx + r * Math.cos(from + d / r), cy + r * Math.sin(from + d / r)];
-  switch (i) {
-    case 0: return [r + d, 0];
-    case 1: return turn(w - r, r, -Math.PI / 2);
-    case 2: return [w, r + d];
-    case 3: return turn(w - r, h - r, 0);
-    case 4: return [w - r - d, h];
-    case 5: return turn(r, h - r, Math.PI / 2);
-    case 6: return [0, h - r - d];
-    default: return turn(r, r, Math.PI);
+  if (d <= sw) return [r + d, 0];
+  d -= sw;
+  if (d <= arc) {
+    const a = -Math.PI / 2 + d / r;
+    return [w - r + r * Math.cos(a), r + r * Math.sin(a)];
   }
+  d -= arc;
+  if (d <= sh) return [w, r + d];
+  d -= sh;
+  if (d <= arc) {
+    const a = d / r;
+    return [w - r + r * Math.cos(a), h - r + r * Math.sin(a)];
+  }
+  d -= arc;
+  if (d <= sw) return [w - r - d, h];
+  d -= sw;
+  if (d <= arc) {
+    const a = Math.PI / 2 + d / r;
+    return [r + r * Math.cos(a), h - r + r * Math.sin(a)];
+  }
+  d -= arc;
+  if (d <= sh) return [0, h - r - d];
+  d -= sh;
+  const a = Math.PI + d / r;
+  return [r + r * Math.cos(a), r + r * Math.sin(a)];
 }
 
 export type Rgb = [number, number, number];
 export const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
-export const css = (c: Rgb, a = 1) => `rgb(${c.map(Math.round).join(" ")} / ${a})`;
+export const css = (c: Rgb, a = 1) => (a >= 0.999 ? `rgb(${c[0] | 0} ${c[1] | 0} ${c[2] | 0})` : `rgb(${c[0] | 0} ${c[1] | 0} ${c[2] | 0} / ${a.toFixed(3)})`);
+
 /** Cor do cometa em cada ponto, sem degraus: da brasa na cauda à chama na cabeça. */
-export function ramp(tones: Rgb[]): Rgb[] {
-  return Array.from({ length: STEPS }, (_, i) => {
-    const t = Math.min(0.999, Math.max(0, (i / (STEPS - 1) - 0.35) / 0.65)) * (tones.length - 1);
+export function ramp(tones: Rgb[], steps = STEPS): Rgb[] {
+  return Array.from({ length: steps }, (_, i) => {
+    const t = Math.min(0.999, Math.max(0, (i / (steps - 1) - 0.35) / 0.65)) * (tones.length - 1);
     const a = tones[Math.floor(t)];
     const b = tones[Math.floor(t) + 1];
-    return a.map((v, j) => v + (b[j] - v) * (t % 1)) as Rgb;
+    const f = t % 1;
+    return [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f), Math.round(a[2] + (b[2] - a[2]) * f)];
   });
 }
 
-/** Mancha de luz pronta: carimbar é muito mais leve que desfocar a cada quadro. */
+/** Mancha de luz pronta em meia resolução (gradiente radial suave escala 2x sem perda e lê 4x menos texels). */
 export function sprite(color: Rgb, radius: number) {
+  const half = Math.max(12, Math.round(radius * 0.5));
   const c = document.createElement("canvas");
-  c.width = c.height = radius * 2;
+  c.width = c.height = half * 2;
   const x = c.getContext("2d")!;
-  const g = x.createRadialGradient(radius, radius, 0, radius, radius, radius);
+  const g = x.createRadialGradient(half, half, 0, half, half, half);
   // A ponta é a própria cor com transparência zero: "transparent" é preto e deixaria o halo cinza.
   [1, 0.42, 0.12, 0].forEach((a, i) => g.addColorStop(i / 3, css(color, a)));
   x.fillStyle = g;
-  x.fillRect(0, 0, radius * 2, radius * 2);
+  x.fillRect(0, 0, half * 2, half * 2);
   return c;
 }
 
+/** Preenche tabela uniforme de coordenadas (x, y) ao longo da borda arredondada. */
+export function buildEdgeLut(bw: number, bh: number, r: number, inset: number, n = LUT_N): { lut: Float32Array; lap: number } {
+  const lap = 2 * (bw + bh) - 8 * r + 2 * Math.PI * r;
+  const lut = new Float32Array((n + 1) * 2);
+  for (let i = 0; i <= n; i++) {
+    const [x, y] = onEdge((i / n) * lap, bw, bh, r);
+    lut[i * 2] = x + inset;
+    lut[i * 2 + 1] = y + inset;
+  }
+  return { lut, lap };
+}
+
 /**
- * Feixe que percorre a borda dos cards. Só o trecho aceso é desenhado, 30 vezes por segundo, e só no que está na tela.
- * Um degradê cônico girando atrás de uma máscara dava desenho parecido, mas pedia à placa de vídeo um disco maior que o
- * card e travava a primeira rolagem.
+ * Feixe que percorre a borda dos cards. Só cria canvas no que chega à tela, usa tabela de borda
+ * pré-calculada (zero trigonometria e zero alocações por quadro), limpa só a área suja e compartilha
+ * o relógio de 30 fps e a leitura de rolagem com os demais efeitos.
  */
 export function watchBeams() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const beams = new Map<Element, Beam>();
-  let frame = 0;
-  let last = 0;
+  const paletteCache = new Map<string, Palette>();
+  let liveCount = 0;
+  let unsubTick: (() => void) | null = null;
+  let vh = window.innerHeight || 1;
 
-  const dress = (b: Beam) => {
-    const style = getComputedStyle(b.card);
-    const steps = ramp(["--f2", "--f3", "--f4"].map((v) => rgb(style.getPropertyValue(v).trim())));
-    b.colors = steps.map((c) => css(c));
-    b.r = parseFloat(style.borderTopLeftRadius) || 0;
-    b.sprites = b.glow ? steps.filter((_, i) => i % 4 === 0).map((c) => sprite(c, b.glow)) : [];
+  // Posições cacheadas uma única vez por zona (refeitas só em resize) para pular cards ocultos.
+  const rulesEl = document.querySelector<HTMLElement>(".rules");
+  let rulesMeasured = false;
+  let rulesTop = 0;
+  let rulesHeight = 0;
+  const deckEl = document.querySelector<HTMLElement>(".deck__cards");
+  let deckMeasured = false;
+  let deckTop = 0;
+  let deckStep = 0;
+  let deckStick = 0;
+  let deckStickyActive = false;
+
+  const measureRules = () => {
+    rulesMeasured = true;
+    vh = window.innerHeight || 1;
+    if (rulesEl && rulesEl.offsetHeight > vh * 2.5) {
+      rulesTop = rulesEl.getBoundingClientRect().top + window.scrollY;
+      rulesHeight = rulesEl.offsetHeight;
+    } else {
+      rulesHeight = 0;
+    }
+  };
+  const measureDeck = () => {
+    deckMeasured = true;
+    vh = window.innerHeight || 1;
+    if (!deckEl) return;
+    const firstLi = deckEl.firstElementChild as HTMLElement | null;
+    const secondLi = firstLi?.nextElementSibling as HTMLElement | null;
+    if (firstLi && secondLi && getComputedStyle(firstLi).position === "sticky") {
+      deckStickyActive = true;
+      deckTop = deckEl.getBoundingClientRect().top + window.scrollY;
+      deckStick = parseFloat(getComputedStyle(firstLi).top) || 88;
+      deckStep = firstLi.offsetHeight + vh * 0.28;
+    } else {
+      deckStickyActive = false;
+    }
   };
 
-  const draw = (b: Beam, now: number) => {
-    const { ctx, w, h } = b;
-    ctx.clearRect(0, 0, w, h);
+  const getPalette = (isBright: boolean, glow: number): Palette => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    const key = `${theme}:${isBright ? 1 : 0}:${glow}`;
+    const hit = paletteCache.get(key);
+    if (hit) return hit;
+    const hexes: [string, string, string] = isBright
+      ? ["#ffe9b0", "#fff6d6", "#fffdf5"]
+      : theme === "dark"
+        ? ["#ff4024", "#ff8420", "#ffd257"]
+        : ["#ffb52e", "#ff7a1f", "#ff3b1f"];
+    const steps = ramp(hexes.map(rgb), STEPS);
+    const strokes = steps.map((c, i) => {
+      const k = (i + 1) / STEPS;
+      return css(c, Math.min(1, k * k * 1.15));
+    });
+    const sprites = glow ? steps.filter((_, i) => i % 2 === 0).map((c) => sprite(c, glow)) : [];
+    const pal: Palette = { strokes, sprites };
+    paletteCache.set(key, pal);
+    return pal;
+  };
+
+  const fit = (b: Beam) => {
+    if (!b.canvas || !b.ctx || !b.w || !b.h) return;
+    const dpr = Math.min(devicePixelRatio, 1.5);
+    const cw = Math.round(b.w * dpr);
+    const ch = Math.round(b.h * dpr);
+    if (b.canvas.width !== cw || b.canvas.height !== ch) {
+      b.canvas.width = cw;
+      b.canvas.height = ch;
+    }
+    b.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    b.ctx.lineWidth = b.glow ? 2 : 1.75;
+    b.ctx.lineCap = "butt";
     const inset = 0.9;
-    const bw = w - 2 * inset;
-    const bh = h - 2 * inset;
+    const bw = Math.max(4, b.w - 2 * inset);
+    const bh = Math.max(4, b.h - 2 * inset);
     const r = Math.min(b.r, bw / 2, bh / 2);
-    const lap = 2 * (bw + bh) - 8 * r + 2 * Math.PI * r;
-    const length = Math.min(lap * 0.34, 560);
-    const at = (s: number) => onEdge(s, bw, bh, r);
+    const built = buildEdgeLut(bw, bh, r, inset, LUT_N);
+    b.lut = built.lut;
+    b.lap = built.lap;
+    b.length = Math.min(built.lap * 0.34, 560);
+    b.topEnd = (bw + Math.PI * r) / built.lap;
+    b.dirtyCount = 0;
+  };
+
+  const ensureCanvas = (b: Beam) => {
+    if (b.canvas) return;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    canvas.className = "feixe";
+    canvas.setAttribute("aria-hidden", "true");
+    b.card.append(canvas);
+    b.canvas = canvas;
+    b.ctx = ctx;
+    b.r = parseFloat(getComputedStyle(b.card).borderTopLeftRadius) || 20;
+    b.w = b.card.clientWidth;
+    b.h = b.card.clientHeight;
+    b.pal = getPalette(b.isBright, b.glow);
+    size.observe(b.card);
+    fit(b);
+  };
+
+  const clearDirty = (b: Beam) => {
+    const ctx = b.ctx;
+    const n = b.dirtyCount;
+    if (!ctx || !n) return;
+    const d = b.dirty;
+    for (let i = 0; i < n; i++) {
+      const o = i << 2;
+      ctx.clearRect(d[o], d[o + 1], d[o + 2] - d[o], d[o + 3] - d[o + 1]);
+    }
+    b.dirtyCount = 0;
+  };
+
+  const draw = (b: Beam, now: number, curY: number) => {
+    const ctx = b.ctx;
+    const pal = b.pal;
+    if (!ctx || !pal || !b.lap) return;
+
+    if (b.ruleIndex >= 0 && rulesHeight) {
+      const passo = vh * 0.72;
+      const pos = curY - rulesTop;
+      const foco = passo * (b.ruleIndex + 1);
+      if (pos < foco - passo * 2.18 || pos > foco + passo * 0.6) {
+        clearDirty(b);
+        return;
+      }
+    }
+
+    const { lut, lap, length, glow } = b;
+    const fracLen = length / lap;
+    const stepFrac = fracLen / STEPS;
+    const pad = glow + 4;
+
+    if (b.deckIndex >= 0 && deckStickyActive && deckStep && curY > deckTop + (b.deckIndex + 1) * deckStep - deckStick - 16) {
+      const h0 = ((now * 0.001) / b.speed + b.offset) % 1;
+      const tail0 = h0 - fracLen;
+      const onTop = h0 <= b.topEnd + 0.04 || (tail0 < 0 && 1 + tail0 <= b.topEnd + 0.04) || h0 >= 0.94;
+      if (!onTop) {
+        clearDirty(b);
+        return;
+      }
+    }
+
+    clearDirty(b);
+    let dc = 0;
+
     for (let n = 0; n < b.heads; n++) {
-      const head = (now / 1000 / b.lap + b.offset + n / b.heads) * lap;
-      for (let i = 0; i < STEPS; i++) {
-        const k = (i + 1) / STEPS;
-        const from = head - length * (1 - i / STEPS);
-        const [x, y] = at(from + length / STEPS);
-        if (b.glow) {
-          ctx.globalAlpha = 0.15 * k * k;
-          ctx.drawImage(b.sprites[i >> 2], x + inset - b.glow, y + inset - b.glow);
+      const headFrac = ((now * 0.001) / b.speed + b.offset + n / b.heads) % 1;
+      let minX = b.w;
+      let minY = b.h;
+      let maxX = 0;
+      let maxY = 0;
+
+      // Halo suave das ferramentas: 4 carimbos em meia resolução escalados 2x (4x menos leitura de textura).
+      if (glow) {
+        const dGlow = glow * 2;
+        for (let i = 1; i < STEPS; i += 2) {
+          const k = (i + 1) / STEPS;
+          const u = headFrac - fracLen * (1 - k);
+          const f = (((u % 1) + 1) % 1) * LUT_N;
+          const idx = (f | 0) << 1;
+          const frac = f - (f | 0);
+          const x = lut[idx] + (lut[idx + 2] - lut[idx]) * frac;
+          const y = lut[idx + 1] + (lut[idx + 3] - lut[idx + 1]) * frac;
+          const a = 0.15 * k * k;
+          ctx.globalAlpha = 1 - Math.pow(1 - a, 5.2);
+          ctx.drawImage(pal.sprites[i >> 1], x - glow, y - glow, dGlow, dGlow);
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
         }
-        ctx.globalAlpha = Math.min(1, k * k * 1.15);
-        ctx.strokeStyle = b.colors[i];
+        ctx.globalAlpha = 1;
+      }
+
+      // Traço da borda com 3 vértices por segmento (curvas arredondadas intactas) e cor+alpha pré-calculados.
+      for (let i = 1; i < STEPS; i++) {
+        const fromFrac = headFrac - fracLen * (1 - i / STEPS);
+        ctx.strokeStyle = pal.strokes[i];
         ctx.beginPath();
         for (let j = 0; j <= 3; j++) {
-          const [px, py] = at(from + ((length / STEPS) * j) / 3);
-          ctx.lineTo(px + inset, py + inset);
+          const u = fromFrac + stepFrac * (j / 3);
+          const f = (((u % 1) + 1) % 1) * LUT_N;
+          const idx = (f | 0) << 1;
+          const frac = f - (f | 0);
+          const px = lut[idx] + (lut[idx + 2] - lut[idx]) * frac;
+          const py = lut[idx + 1] + (lut[idx + 3] - lut[idx + 1]) * frac;
+          if (j === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+          if (px < minX) minX = px;
+          if (py < minY) minY = py;
+          if (px > maxX) maxX = px;
+          if (py > maxY) maxY = py;
         }
         ctx.stroke();
       }
+
+      if (maxX >= minX) {
+        const o = dc << 2;
+        b.dirty[o] = Math.max(0, Math.floor(minX - pad));
+        b.dirty[o + 1] = Math.max(0, Math.floor(minY - pad));
+        b.dirty[o + 2] = Math.min(b.w, Math.ceil(maxX + pad));
+        b.dirty[o + 3] = Math.min(b.h, Math.ceil(maxY + pad));
+        dc++;
+      }
+    }
+    b.dirtyCount = dc;
+  };
+
+  const tick = (now: number, curY: number) => {
+    for (const b of beams.values()) {
+      if (!b.live || !b.w) continue;
+      draw(b, now, curY);
     }
   };
 
-  const loop = (now: number) => {
-    frame = 0;
-    let any = false;
-    const due = now - last > 30;
-    if (due) last = now;
-    for (const b of beams.values()) {
-      if (!b.live || !b.w) continue;
-      any = true;
-      if (due) draw(b, now);
+  const syncTicker = () => {
+    if (liveCount > 0 && !unsubTick) unsubTick = subscribeTick(tick);
+    else if (liveCount === 0 && unsubTick) {
+      unsubTick();
+      unsubTick = null;
     }
-    if (any) frame = requestAnimationFrame(loop);
-  };
-  const wake = () => {
-    if (!frame) frame = requestAnimationFrame(loop);
   };
 
   const size = new ResizeObserver((entries) => {
     for (const e of entries) {
       const b = beams.get(e.target);
       if (!b) continue;
-      b.w = b.card.clientWidth;
-      b.h = b.card.clientHeight;
+      const nw = b.card.clientWidth;
+      const nh = b.card.clientHeight;
+      if (nw === b.w && nh === b.h) continue;
+      b.w = nw;
+      b.h = nh;
       if (b.live) fit(b);
     }
   });
-  /** A tela só ocupa memória enquanto o card está visível. */
-  const fit = (b: Beam) => {
-    const dpr = Math.min(devicePixelRatio, b.glow ? 2 : 1.5);
-    b.canvas.width = Math.round(b.w * dpr);
-    b.canvas.height = Math.round(b.h * dpr);
-    b.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    b.ctx.lineWidth = b.glow ? 2 : 1.75;
-  };
+
   const seen = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
         const b = beams.get(e.target);
         if (!b) continue;
-        // Card coberto por outro no baralho conta como fora da tela: sobra só a aba dele.
         const live = e.isIntersecting && e.intersectionRect.height > 70;
         if (live === b.live) continue;
         b.live = live;
         if (live) {
-          dress(b);
-          fit(b);
-          wake();
-        } else b.canvas.width = b.canvas.height = 0;
+          liveCount++;
+          ensureCanvas(b);
+          if (b.ruleIndex >= 0 && !rulesMeasured) measureRules();
+          if (b.deckIndex >= 0 && !deckMeasured) measureDeck();
+          if (b.w) fit(b);
+        } else {
+          liveCount = Math.max(0, liveCount - 1);
+          clearDirty(b);
+        }
       }
+      syncTicker();
     },
     { threshold: [0, 0.05, 0.1, 0.2, 0.4] },
   );
 
+  const deckCards = deckEl ? [...deckEl.querySelectorAll<HTMLElement>(":scope > li > .card")] : [];
+  const ruleItems = rulesEl ? [...rulesEl.querySelectorAll<HTMLElement>("li")] : [];
+
   document.querySelectorAll<HTMLElement>(CARDS).forEach((card, i) => {
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    canvas.className = "feixe";
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.width = canvas.height = 0;
-    card.append(canvas);
     const tool = card.matches(".tools__grid li");
     const big = tool && !card.previousElementSibling;
-    beams.set(card, { card, canvas, ctx, w: 0, h: 0, r: 0, live: false, lap: big ? 9 : tool ? 6 : 11, heads: big ? 2 : 1, glow: tool ? 46 : 0, offset: (i * 0.37) % 1, colors: [], sprites: [] });
-    size.observe(card);
+    const ruleIndex = ruleItems.indexOf(card);
+    const deckIndex = deckCards.indexOf(card);
+    const isBright = card.matches(".facts") || (ruleIndex >= 0 && ruleIndex === ruleItems.length - 1);
+    beams.set(card, {
+      card,
+      canvas: null,
+      ctx: null,
+      w: 0,
+      h: 0,
+      r: 0,
+      lap: 0,
+      length: 0,
+      lut: new Float32Array(0),
+      live: false,
+      speed: big ? 9 : tool ? 6 : 11,
+      heads: big ? 2 : 1,
+      glow: tool ? 46 : 0,
+      offset: (i * 0.37) % 1,
+      pal: null,
+      dirty: new Float32Array(8),
+      dirtyCount: 0,
+      isBright,
+      ruleIndex,
+      deckIndex: deckIndex >= 0 && deckIndex < deckCards.length - 1 ? deckIndex : -1,
+      topEnd: 0.35,
+    });
     seen.observe(card);
   });
-  const theme = new MutationObserver(() => beams.forEach((b) => b.live && dress(b)));
+
+  const onResize = () => {
+    rulesMeasured = false;
+    deckMeasured = false;
+    vh = window.innerHeight || 1;
+  };
+  window.addEventListener("resize", onResize);
+
+  const theme = new MutationObserver(() => {
+    beams.forEach((b) => {
+      if (b.canvas) b.pal = getPalette(b.isBright, b.glow);
+    });
+  });
   theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
 
   return () => {
-    cancelAnimationFrame(frame);
+    unsubTick?.();
     [size, seen, theme].forEach((o) => o.disconnect());
-    beams.forEach((b) => b.canvas.remove());
+    window.removeEventListener("resize", onResize);
+    beams.forEach((b) => b.canvas?.remove());
   };
 }

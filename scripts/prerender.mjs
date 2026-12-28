@@ -1,6 +1,6 @@
 /**
  * Pré-renderiza o HTML inicial do portfólio em dist/index.html logo após o `vite build`,
- * e prioriza o CSS antes dos scripts no <head> para FCP/LCP imediatos.
+ * embute o CSS principal no <head> antes dos scripts para FCP/LCP imediatos.
  */
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -17,12 +17,18 @@ if (!html.includes('<div id="root"></div>')) {
   process.exit(0);
 }
 
-// Move o stylesheet principal antes do <script type="module"> e dos modulepreload
-// para o navegador pintar o HTML pré-renderizado sem disputar banda com o bundle JS.
-const cssMatch = html.match(/<link rel="stylesheet" crossorigin href="\/assets\/main-[^"]+\.css">/);
+// Embute o CSS principal direto no <head> (~10 KB gzip): elimina uma viagem de rede bloqueante antes da primeira pintura.
+const cssMatch = html.match(/<link rel="stylesheet" crossorigin href="(\/assets\/main-[^"]+\.css)">/);
 const scriptMatch = html.match(/<script type="module" crossorigin src="\/assets\/main-[^"]+\.js"><\/script>/);
-if (cssMatch && scriptMatch && html.indexOf(cssMatch[0]) > html.indexOf(scriptMatch[0])) {
-  html = html.replace(cssMatch[0], "").replace(scriptMatch[0], `${cssMatch[0]}\n  ${scriptMatch[0]}`);
+if (cssMatch) {
+  const cssFile = join(root, "dist", cssMatch[1].replace(/^\//, ""));
+  const cssContent = readFileSync(cssFile, "utf8");
+  const inlineStyle = `<style>${cssContent}</style>`;
+  if (scriptMatch && html.indexOf(cssMatch[0]) > html.indexOf(scriptMatch[0])) {
+    html = html.replace(cssMatch[0], "").replace(scriptMatch[0], `${inlineStyle}\n  ${scriptMatch[0]}`);
+  } else {
+    html = html.replace(cssMatch[0], inlineStyle);
+  }
 }
 
 const ssrDir = join(root, "node_modules", ".vite-prerender");

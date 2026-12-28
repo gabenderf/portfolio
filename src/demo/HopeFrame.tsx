@@ -14,22 +14,25 @@ export function seedSession() {
   }
 }
 
+type HopeWindow = Window & typeof globalThis & { __hopeSetPaused?: (paused: boolean) => void };
 const routeOf = (win: Window) => win.location.pathname.slice(HOPE_BASE.length).replace(/\/$/, "");
 
 interface Props {
   path: string;
   title: string;
   active: boolean;
+  /** True enquanto a moldura está na área visível (ou ampliada): fora dela, o iframe pausa animações e timers. */
+  visible: boolean;
   /** A pessoa mudou de tela por dentro do sistema. */
   onNavigate: (path: string) => void;
 }
 
 /**
  * O SaaS Hope de verdade, num iframe que nunca é recriado: trocar de tela é uma troca de rota dentro
- * do app (sem baixar nem iniciar nada de novo). O app é desenhado em largura de computador e reduzido
- * para caber; em tela de celular, usa o próprio leiaute de celular.
+ * do app (sem baixar nem iniciar nada de novo). Quando o usuário rola para longe da seção, o iframe
+ * pausa pintura, intervalos e animações via gancho do demo-clock.js para liberar a thread principal.
  */
-export function HopeFrame({ path, title, active, onNavigate }: Props) {
+export function HopeFrame({ path, title, active, visible, onNavigate }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -37,8 +40,10 @@ export function HopeFrame({ path, title, active, onNavigate }: Props) {
   const [firstUrl, setFirstUrl] = useState<string | null>(null);
   const navigate = useRef(onNavigate);
   const wanted = useRef(path);
+  const isVisible = useRef(visible);
   navigate.current = onNavigate;
   wanted.current = path;
+  isVisible.current = visible;
 
   useEffect(() => {
     if (!active || firstUrl) return;
@@ -56,7 +61,7 @@ export function HopeFrame({ path, title, active, onNavigate }: Props) {
   }, []);
 
   const go = (target: string) => {
-    const win = frame.current?.contentWindow as (Window & typeof globalThis) | null | undefined;
+    const win = frame.current?.contentWindow as HopeWindow | null | undefined;
     if (!win) return;
     if (routeOf(win) !== target) {
       // replaceState: a troca de tela não enche o botão voltar do navegador
@@ -70,11 +75,24 @@ export function HopeFrame({ path, title, active, onNavigate }: Props) {
     if (ready) go(path);
   }, [ready, path]);
 
+  // Pausa/retoma todos os timers e animações do iframe quando entra ou sai da tela.
+  useEffect(() => {
+    if (!ready) return;
+    const win = frame.current?.contentWindow as HopeWindow | null | undefined;
+    try {
+      win?.__hopeSetPaused?.(!visible);
+    } catch {
+      /* ignora se o documento não estiver acessível */
+    }
+  }, [ready, visible]);
+
   const onLoad = () => {
-    const win = frame.current?.contentWindow;
+    const win = frame.current?.contentWindow as HopeWindow | null | undefined;
     if (!win) return;
     // As cores do portfólio entram por cima das variáveis do sistema; "Nova aba" mostra as originais.
     win.document.head.append(Object.assign(win.document.createElement("style"), { textContent: skin }));
+    win.__hopeSetPaused?.(!isVisible.current);
+
     const report = () => {
       const route = routeOf(win);
       if (route !== wanted.current) navigate.current(route);
@@ -102,7 +120,12 @@ export function HopeFrame({ path, title, active, onNavigate }: Props) {
           src={firstUrl}
           title={title}
           onLoad={onLoad}
-          style={{ width: virtual, height: size.h / scale, transform: scale === 1 ? undefined : `scale(${scale})` }}
+          style={{
+            width: virtual,
+            height: size.h / scale,
+            transform: scale === 1 ? undefined : `scale(${scale})`,
+            contentVisibility: ready && !visible ? "hidden" : "visible",
+          }}
         />
       ) : null}
       {ready ? null : <p className="hope__wait">Abrindo o sistema</p>}

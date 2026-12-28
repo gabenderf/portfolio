@@ -1,23 +1,24 @@
 /**
- * Na chegada o navegador monta só a abertura (site.css deixa as outras seções para depois), e o texto aparece bem antes
- * em celular lento. Em seguida cada seção é montada num momento livre, da primeira para a última.
- * Se a pessoa tocar, clicar ou teclar antes do fim, tudo entra de uma vez: âncoras e rolagem precisam das alturas reais.
+ * Mantém `content-visibility: auto` nas seções fora da tela para poupar estilo, leiaute e pintura
+ * tanto na abertura quanto durante a rolagem. Só libera tudo de uma vez quando a pessoa navega
+ * por âncora (clique em link interno ou mudança de hash), para o salto parar na altura exata.
  */
-export function revealSections() {
-  const waiting = [...document.querySelectorAll<HTMLElement>("main > section:not(.hero), .contact")];
-  const show = (el?: HTMLElement) => el?.style.setProperty("content-visibility", "visible");
-  const all = () => {
-    waiting.splice(0).forEach(show);
-    for (const type of ["pointerdown", "keydown"]) removeEventListener(type, all, true);
-  };
-  for (const type of ["pointerdown", "keydown"]) addEventListener(type, all, true);
+export function revealAllSections() {
+  document.documentElement.dataset.inteira = "";
+}
 
-  // O Safari não tem requestIdleCallback.
-  const idle = (run: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(run, { timeout: 150 }) : setTimeout(run, 60));
-  const next = () => {
-    if (!waiting.length) return all();
-    show(waiting.shift());
-    idle(next);
+export function revealSections() {
+  const onClick = (e: MouseEvent) => {
+    const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+    if (link && link.getAttribute("href") !== "#topo") revealAllSections();
   };
-  idle(next);
+  const onHash = () => {
+    if (location.hash && location.hash !== "#topo") revealAllSections();
+  };
+  document.addEventListener("click", onClick, true);
+  window.addEventListener("hashchange", onHash);
+  return () => {
+    document.removeEventListener("click", onClick, true);
+    window.removeEventListener("hashchange", onHash);
+  };
 }

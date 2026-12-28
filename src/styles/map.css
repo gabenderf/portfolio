@@ -4,15 +4,15 @@
 [data-theme="light"] { --tubo: rgb(255 255 255 / 0.62); --tubo-aceso: rgb(255 253 246 / 0.9); --fio: rgb(41 41 43 / 0.32); }
 [data-theme="dark"] { --tubo: rgb(255 250 242 / 0.09); --tubo-aceso: rgb(255 226 190 / 0.16); --fio: rgb(244 242 237 / 0.34); }
 
-.map { position: relative; isolation: isolate; padding: clamp(0.9rem, 2.4vw, 2.25rem); border-radius: var(--painel); background: var(--placa); box-shadow: var(--borda), inset 0 -14px 24px -18px rgb(var(--luz) / var(--luz-c)), 0 24px 50px -28px rgb(var(--sombra) / calc(var(--gota) * 3.4)); }
+.map { position: relative; isolation: isolate; contain: layout style; padding: clamp(0.9rem, 2.4vw, 2.25rem); border-radius: var(--painel); background: var(--placa); box-shadow: var(--borda), inset 0 -14px 24px -18px rgb(var(--luz) / var(--luz-c)), 0 24px 50px -28px rgb(var(--sombra) / calc(var(--gota) * 3.4)); }
 .map__box { --passo-y: 6rem; --alto: 4.5rem; position: relative; isolation: isolate; height: calc(4 * var(--passo-y) + var(--alto)); }
-.map__tubes, .map__light { position: absolute; inset: -32px; width: calc(100% + 64px); height: calc(100% + 64px); pointer-events: none; }
+.map__tubes, .map__light { position: absolute; inset: -32px; width: calc(100% + 64px); height: calc(100% + 64px); pointer-events: none; transform: translateZ(0); contain: strict; }
 .map__tubes { z-index: -1; }
 .map__light { z-index: 1; }
 
 .map__node {
   position: absolute; left: calc(var(--col) * (100% - 19.5%) / 3); top: calc(var(--row) * var(--passo-y)); width: 19.5%; height: var(--alto);
-  display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0 1.1rem; border-radius: 14px; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0 1.1rem; border-radius: 14px; overflow: hidden; isolation: isolate; contain: layout style paint;
   background: var(--vidro); color: var(--texto);
   box-shadow: var(--borda), inset 0 -8px 12px -9px rgb(var(--luz) / var(--luz-c)), 0 10px 22px -12px rgb(var(--sombra) / calc(var(--gota) * 2.6));
   transition: background-color 0.45s, color 0.35s, box-shadow 0.45s, translate 0.5s var(--mola);
@@ -22,9 +22,9 @@
 /* no caminho: vidro fumê */
 .map__node[data-on] { background: var(--vidro-tinta); color: var(--folha); box-shadow: inset 1px 1px 0 rgb(var(--luz) / 0.35), inset -1px -1px 0 rgb(var(--luz) / 0.18), 0 14px 28px -12px rgb(var(--sombra) / calc(var(--gota) * 4)); }
 /* luz do cursor, e o fogo do destino, que acende por cima do vidro */
-.map__node::before, .map__node::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity 0.45s; }
-.map__node::before { background: radial-gradient(8rem circle at var(--lx, 50%) var(--ly, 50%), rgb(255 176 60 / 0.4), transparent 72%); }
-.map__node::after { background: var(--fogo); box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.7), inset -1px -1px 0 rgb(255 240 200 / 0.6), inset 0 12px 16px -12px rgb(255 255 255 / 0.65), inset 0 -12px 18px -10px rgb(255 236 170 / 0.75); }
+.map__node::before, .map__node::after { content: ""; position: absolute; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.45s; }
+.map__node::before { top: 0; left: 0; width: 16rem; height: 16rem; margin: -8rem 0 0 -8rem; border-radius: 50%; background: radial-gradient(circle, rgb(255 176 60 / 0.4), transparent 72%); transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0); }
+.map__node::after { inset: 0; border-radius: inherit; background: var(--fogo); box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.7), inset -1px -1px 0 rgb(255 240 200 / 0.6), inset 0 12px 16px -12px rgb(255 255 255 / 0.65), inset 0 -12px 18px -10px rgb(255 236 170 / 0.75); }
 .map__node[data-end] { color: var(--sobre-destaque); box-shadow: 0 18px 36px -14px rgb(242 90 27 / 0.65), 0 2px 6px rgb(var(--sombra) / var(--gota)); }
 .map__node[data-end]::after { opacity: 1; }
 .map__node[data-goes] { cursor: pointer; }

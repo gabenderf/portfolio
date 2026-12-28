@@ -7,7 +7,7 @@
 .rules h2 { max-width: 12em; }
 .rules ul { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; margin-top: clamp(2rem, 4vw, 3.5rem); }
 .rules li {
-  position: relative; isolation: isolate; grid-column: span 7; display: grid; align-items: end; min-height: 16rem;
+  position: relative; isolation: isolate; contain: layout style; grid-column: span 7; display: grid; align-items: end; min-height: 16rem;
   padding: clamp(1.5rem, 3.2vw, 3rem); border-radius: var(--painel); background: var(--placa-densa);
   box-shadow: var(--borda), inset 0 -14px 24px -18px rgb(var(--luz) / var(--luz-c)), 0 24px 50px -28px rgb(var(--sombra) / calc(var(--gota) * 3.4));
 }
@@ -36,6 +36,7 @@
     .rules h2 {
       left: calc(max(0px, (100% - 92rem) / 2) + var(--margem)); top: 50%; translate: 0 -50%; z-index: 9; font-size: clamp(2.9rem, 7.4vw, 7.5rem); line-height: 0.95; max-width: 9.5em; margin: 0;
       animation: atravessa-titulo linear both; animation-timeline: --travessia; animation-range: contain 0% contain calc(var(--passo) * 0.62);
+      will-change: transform, opacity;
     }
     .rules ul { position: absolute; inset: 0; display: block; margin: 0; perspective: 1100px; perspective-origin: 50% 50%; }
     .rules li {
@@ -43,6 +44,7 @@
       inset: 0; margin: auto; translate: calc(var(--lado) * min(11vw, 12rem)) 1.5rem; z-index: calc(8 - var(--i));
       width: min(46rem, 100% - var(--margem) * 2); height: fit-content; min-height: min(25rem, 58svh);
       animation: atravessa linear both; animation-timeline: --travessia; animation-range: contain calc(var(--foco) - var(--passo) * 2.2) contain calc(var(--foco) + var(--passo) * 0.62);
+      will-change: transform, opacity;
     }
     .rules li:nth-child(odd) { --lado: -1; }
     .rules li > div { animation: aparece linear both; animation-timeline: --travessia; animation-range: contain calc(var(--foco) - var(--passo) * 0.42) contain calc(var(--foco) - var(--passo) * 0.18); }
@@ -50,7 +52,7 @@
     .rules p { font-size: clamp(1.0625rem, 1.35vw, 1.25rem); }
     /* o contato começa a subir enquanto a última placa passa, e o título vem do fundo */
     .contact { margin-top: calc(72svh * -0.75); }
-    .contact > .wrap > h2 { animation: emerge linear both; animation-timeline: view(); animation-range: entry 0% cover 48%; }
+    .contact > .wrap > h2 { animation: emerge linear both; animation-timeline: view(); animation-range: entry 0% cover 48%; will-change: transform, opacity; }
     @media (max-width: 700px) {
       .rules li { --lado: 0 !important; translate: 0 1.5rem; min-height: 21rem; }
     }

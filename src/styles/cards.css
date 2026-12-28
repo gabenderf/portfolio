@@ -30,14 +30,14 @@
 .contact__row li a:hover { background: var(--vidro-2); }
 
 /* ------------------------------------------------------------------ feixe na borda */
-/* desenhado em canvas por beams.ts, só no trecho aceso */
-.feixe { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+/* desenhado em canvas por beams.ts, só no trecho aceso — camada própria isola a pintura do card */
+.feixe { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; transform: translateZ(0); contain: strict; }
 .facts { --f2: #ffe9b0; --f3: #fff6d6; --f4: #fffdf5; }
 /* ------------------------------------------------------------------ ferramentas: o feixe tem corpo e ilumina o que está em volta */
-.tools__grid li { --traco: 2px; transition: translate 0.5s var(--mola); }
+.tools__grid li { --traco: 2px; overflow: clip; contain: layout style; transition: translate 0.5s var(--mola); }
 .tools__grid img { position: relative; }
-/* luz do cursor dentro do card */
-.tools__grid li::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(16rem circle at var(--lx, 50%) var(--ly, 50%), rgb(255 176 60 / 0.42), transparent 70%); }
+/* luz do cursor dentro do card: gradiente estático movido por transform na GPU (zero repaint) */
+.tools__grid li::before { content: ""; position: absolute; top: 0; left: 0; width: 32rem; height: 32rem; margin: -16rem 0 0 -16rem; z-index: -1; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(circle, rgb(255 176 60 / 0.42), transparent 70%); transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0); }
 @media (hover: hover) {
   .tools__grid li:hover { translate: 0 -5px; }
   .tools__grid li:hover::before { opacity: 1; }
@@ -57,8 +57,9 @@
         --cola: calc(var(--topo) + var(--i) * var(--aba));
         animation: corta linear both; animation-timeline: --baralho;
         animation-range: exit-crossing calc(var(--i) * var(--passo) + 28vh - var(--cola)) exit-crossing calc((var(--i) + 1) * var(--passo) - var(--cola) - var(--aba));
+        will-change: clip-path;
       }
-      .deck__cards > li:last-child { animation: none; }
+      .deck__cards > li:last-child { animation: none; will-change: auto; }
     }
   }
 }

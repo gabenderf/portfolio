@@ -3,8 +3,6 @@
    Receita: tinta translúcida + desfoque do que está atrás + borda que reflete luz + um brilho que segue o cursor (light.ts).
    Só desfoca quem fica sobre o fundo animado; dentro dos painéis cinza o vidro é só borda e brilho, porque não há o que desfocar.
    ========================================================================== */
-@property --rolou { syntax: "<number>"; inherits: true; initial-value: 0; }
-
 [data-theme="light"] {
   --vidro: rgb(252 251 248 / 0.4); --vidro-2: rgb(252 251 248 / 0.66); --vidro-tinta: rgb(38 38 40 / 0.84);
   --luz: 255 255 255; --luz-a: 0.95; --luz-b: 0.12; --luz-c: 0.7; --gota: 0.13;
@@ -22,15 +20,17 @@
 
 /* ------------------------------------------------------------------ peça de vidro */
 :is(.btn, .rail__name, .chips button, .pill) {
-  position: relative; isolation: isolate;
+  position: relative; isolation: isolate; overflow: clip; contain: style;
   box-shadow: var(--borda), inset 0 -6px 10px -7px rgb(var(--luz) / var(--luz-c)), 0 8px 22px -8px rgb(var(--sombra) / calc(var(--gota) * 2.2)), 0 1px 3px rgb(var(--sombra) / var(--gota));
   transition: background-color 0.3s, background-position 0.5s var(--sai), color 0.25s, scale 0.45s var(--mola);
 }
 :root { --mola: linear(0, 0.31 7.6%, 0.72 16.4%, 0.98 25.5%, 1.07 33.5%, 1.085 40%, 1.04 54%, 1.005 69%, 0.997 80%, 1); }
-/* brilho que segue o cursor por dentro do vidro */
+/* brilho que segue o cursor por dentro do vidro: gradiente estático deslocado por transform na GPU (zero repaint) */
 :is(.btn, .rail__name, .chips button, .pill)::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s;
-  background: radial-gradient(5.5rem circle at var(--lx, 50%) var(--ly, 0%), rgb(var(--luz) / var(--luz-c)), transparent 70%);
+  content: ""; position: absolute; top: 0; left: 0; width: 11rem; height: 11rem; margin: -5.5rem 0 0 -5.5rem;
+  z-index: -1; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.35s;
+  background: radial-gradient(circle, rgb(var(--luz) / var(--luz-c)), transparent 70%);
+  transform: translate3d(var(--lx, 5.5rem), var(--ly, 0px), 0);
 }
 @media (hover: hover) {
   :is(.btn, .rail__name, .chips button, .pill):hover { scale: 1.035; }
@@ -51,24 +51,26 @@
   box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.7), inset -1px -1px 0 rgb(255 240 200 / 0.6), inset 0 10px 14px -10px rgb(255 255 255 / 0.65), inset 0 -10px 16px -9px rgb(255 236 170 / 0.75), 0 12px 28px -10px rgb(242 90 27 / 0.6), 0 2px 5px rgb(var(--sombra) / var(--gota));
 }
 
-.btn:not(.btn--quiet)::before, .pill--main::before { background: radial-gradient(5rem circle at var(--lx, 50%) var(--ly, 0%), rgb(255 214 120 / 0.75), transparent 72%); }
+.btn:not(.btn--quiet)::before, .pill--main::before { width: 10rem; height: 10rem; margin: -5rem 0 0 -5rem; background: radial-gradient(circle, rgb(255 214 120 / 0.75), transparent 72%); }
 .pill--main, .rail li button[aria-current] { box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.65), inset -1px -1px 0 rgb(255 240 200 / 0.55), inset 0 7px 9px -7px rgb(255 255 255 / 0.55), inset 0 -7px 10px -6px rgb(255 236 170 / 0.7), 0 6px 16px -8px rgb(242 90 27 / 0.6); }
 /* seletor dentro do painel: trilho cavado, opção atual em vidro fumê */
 .seg { background: rgb(var(--sombra) / 0.1); box-shadow: inset 0 1px 3px rgb(var(--sombra) / 0.18), inset 0 -1px 0 rgb(var(--luz) / var(--luz-c)); }
 .seg button[aria-pressed="true"] { background: var(--vidro-tinta); box-shadow: inset 0 1px 1px rgb(var(--luz) / 0.35), 0 3px 9px -3px rgb(var(--sombra) / 0.5); }
 
 /* ------------------------------------------------------------------ menu
-   O vidro fica num ::before: assim a lista do celular, que é filha do menu, também consegue desfocar a página. */
-.nav { height: calc(3.75rem - var(--rolou) * 0.6rem); background: none; box-shadow: none; }
+   O vidro fica num ::before: assim a lista do celular, que é filha do menu, também consegue desfocar a página.
+   O encolhimento na rolagem anima só transform e opacity (100% compositor da GPU, zero style/layout/paint). */
+.nav { height: 3.75rem; background: none; box-shadow: none; will-change: transform; }
 .nav::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-  background: rgb(var(--menu) / calc(var(--menu-topo) + (var(--menu-rolado) - var(--menu-topo)) * var(--rolou)));
-  -webkit-backdrop-filter: blur(calc(20px - var(--rolou) * 8px)) saturate(1.7); backdrop-filter: blur(calc(20px - var(--rolou) * 8px)) saturate(1.7);
-  box-shadow: var(--borda), inset 0 -8px 14px -9px rgb(var(--luz) / var(--luz-c)), 0 calc(14px - var(--rolou) * 6px) 34px -12px rgb(var(--sombra) / calc(var(--gota) * 2.4));
+  background: rgb(var(--menu) / var(--menu-topo));
+  -webkit-backdrop-filter: blur(16px) saturate(1.7); backdrop-filter: blur(16px) saturate(1.7);
+  box-shadow: var(--borda), inset 0 -8px 14px -9px rgb(var(--luz) / var(--luz-c)), 0 11px 34px -12px rgb(var(--sombra) / calc(var(--gota) * 2.4));
+  will-change: transform, opacity;
   transition: background-color 0.35s;
 }
 /* com o cursor ou o teclado no menu, ele volta a ficar firme */
-.nav:is(:hover, :focus-within)::before { background: rgb(var(--menu) / 0.84); }
+.nav:is(:hover, :focus-within)::before { background: rgb(var(--menu) / 0.92); }
 .nav__search, .nav__search:hover { position: relative; background: var(--vidro); box-shadow: var(--borda); }
 .nav__search:hover, .nav__theme:hover, .nav__links a:hover { background: var(--vidro-2); }
 .nav__links a[aria-current] { background: var(--vidro-tinta); color: var(--folha); }
@@ -76,26 +78,36 @@
 .nav__brand span, .nav__search kbd { color: var(--texto); }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .nav { animation: rolou linear both; animation-timeline: scroll(root); animation-range: 0 16rem; }
+    .nav { animation: rolou-nav linear both; animation-timeline: scroll(root); animation-range: 0 16rem; }
+    .nav::before { animation: rolou-bg linear both; animation-timeline: scroll(root); animation-range: 0 16rem; }
   }
 }
-@keyframes rolou { to { --rolou: 1; } }
+@keyframes rolou-nav { to { transform: translateY(-0.3rem); } }
+@keyframes rolou-bg { to { transform: scaleY(0.84); opacity: 0.85; } }
+@keyframes rolou-nav-sm { to { transform: translateY(-0.125rem); } }
+@keyframes rolou-bg-sm { to { transform: scaleY(0.929); opacity: 0.88; } }
 
-/* a marca da seção atual desliza de um item para o outro */
+/* a marca da seção atual desliza de um item para o outro por clip-path (zero reflows na rolagem) */
+.nav__pill { display: none; }
 @media (min-width: 1000px) {
-  @supports (anchor-name: --a) {
-    .nav__links { position: relative; }
-    .nav__links a { position: relative; transition: color 0.3s, background-color 0.25s; }
-    .nav__links a[aria-current] { anchor-name: --secao; background: none; }
-    .nav__links:has([aria-current])::before {
-      content: ""; position: absolute; position-anchor: --secao; left: anchor(left); right: anchor(right); top: anchor(top); bottom: anchor(bottom);
-      border-radius: 99px; background: var(--vidro-tinta); box-shadow: inset 0 1px 1px rgb(var(--luz) / 0.3); transition: left 0.55s var(--mola), right 0.55s var(--mola);
-    }
+  .nav__links { position: relative; isolation: isolate; contain: layout style; }
+  .nav__links a { position: relative; transition: color 0.3s, background-color 0.25s; }
+  .nav__links a[aria-current] { background: none; }
+  .nav__pill {
+    display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+    border-radius: 99px; background: var(--vidro-tinta); box-shadow: inset 0 1px 1px rgb(var(--luz) / 0.3);
+    transition: clip-path 0.55s var(--mola), opacity 0.25s; will-change: clip-path;
   }
 }
 @media (max-width: 999px) {
   [data-theme="light"] { --menu-rolado: 0.62; }
-  .nav { height: calc(3.5rem - var(--rolou) * 0.25rem); }
+  .nav { height: 3.5rem; }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .nav { animation: rolou-nav-sm linear both; animation-timeline: scroll(root); animation-range: 0 16rem; }
+      .nav::before { animation: rolou-bg-sm linear both; animation-timeline: scroll(root); animation-range: 0 16rem; }
+    }
+  }
   .nav__search { background: none; }
   .nav__search, .nav__search:hover { box-shadow: none; }
   .nav__links { background: rgb(var(--menu) / 0.8); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); box-shadow: inset 0 1px 1px rgb(var(--luz) / var(--luz-c)), 0 20px 50px rgb(var(--sombra) / var(--forca)); }

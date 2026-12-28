@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { startTransition, StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "./styles/cores.css";
 import "./styles/site.css";
@@ -19,6 +19,16 @@ const tree = (
 
 startTheme();
 followLight();
-// No site publicado o HTML já vem montado (scripts/prerender.mjs): o navegador pinta antes de o React assumir.
-if (root.hasChildNodes()) requestAnimationFrame(() => hydrateRoot(root, tree));
-else createRoot(root).render(tree);
+// No site publicado o HTML já vem montado (scripts/prerender.mjs): espera a primeira pintura acontecer
+// (rAF corre antes do paint; setTimeout(0) dentro dele roda logo depois) e hidrata sem travar a tela.
+if (root.hasChildNodes()) {
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      startTransition(() => {
+        hydrateRoot(root, tree);
+      });
+    }, 0),
+  );
+} else {
+  createRoot(root).render(tree);
+}
